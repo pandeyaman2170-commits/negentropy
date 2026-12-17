@@ -19,7 +19,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ step: s
     const file = form.get("resume");
     const jd = String(form.get("jd") || "").trim();
     if (!(file instanceof File) || !jd) throw new UserError("Add your resume and the job description.");
-    if (jd.length > 30000) throw new UserError("The job description is too long.");
+    if (jd.length > 300_000) throw new UserError("The job description is too long.");
     const answers = String(form.get("answers") || "[]").slice(0, 30000);
 
     const length = form.get("pages") === "1"

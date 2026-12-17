@@ -75,7 +75,7 @@ export default function Home() {
           <label>1. Your resume (PDF, DOCX or TXT, under 3 MB)</label>
           <input type="file" accept=".pdf,.docx,.txt" disabled={!!busy} onChange={e => { setFile(e.target.files?.[0] || null); setA(null); setCv(null); setSavedId(null); }} />
           <label>2. Job description</label>
-          <textarea value={jd} disabled={!!busy} onChange={e => { setJd(e.target.value); setA(null); setCv(null); setSavedId(null); }} placeholder="Paste the full job description" />
+          <textarea value={jd} disabled={!!busy} onChange={e => { setJd(e.target.value); setA(null); setCv(null); setSavedId(null); }} placeholder="Paste the job description, or the whole job page. We'll find the relevant part." />
           <label>3. Access code (private beta)</label>
           <input type="password" value={code} disabled={!!busy} onChange={e => setCode(e.target.value)} />
           <button disabled={!!busy} onClick={() => call("analyze")}>Analyze my resume</button>
