@@ -36,7 +36,7 @@ export default function Pricing() {
     const r = await fetch("/api/billing", { headers: t ? { authorization: `Bearer ${t}` } : {} });
     if (r.ok) setStatus(await r.json());
   }, []);
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { refresh(); loadCheckout().catch(() => {}); }, [refresh]);
 
   async function confirmPayment(r: Record<string, string>) {
     setResult({ kind: "pending", text: "Confirming your payment. This usually takes a few seconds." });
@@ -120,7 +120,7 @@ export default function Pricing() {
           <b>{PACKS[id].name}</b>
           <div className="price">₹{PACKS[id].amount / 100}</div>
           <p className="muted">{PACKS[id].blurb}</p>
-          <button disabled={busy || !status?.payments} onClick={() => buy(id)}>
+          <button disabled={busy || status?.payments === false} onClick={() => buy(id)}>
             {status && !status.payments ? "Coming soon" : typeof credits === "number" && credits > 0 ? `Add ${PACKS[id].credits} ${PACKS[id].credits === 1 ? "resume" : "resumes"}` : "Pay with UPI or net banking"}
           </button>
         </div>)}

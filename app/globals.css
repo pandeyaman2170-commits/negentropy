@@ -101,8 +101,9 @@ a.link { color: #7df9d1; }
   .account .actions { top: 60px; right: auto; left: 16px; }
 }
 
-/* Header: one bar, contents held in a centered 1100px column */
-body { position: relative; --edge: max(20px, calc(50% - 550px)); }
+/* Header: one bar, contents aligned to the same edges as the page content */
+body { position: relative; --edge: max(20px, calc(50% - 410px)); }
+body:has(main.wide) { --edge: max(20px, calc(50% - 580px)); }
 body:has(.nav)::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 64px; background: #0a0c11; border-bottom: 1px solid #1b1f2a; }
 .nav { left: var(--edge); right: auto; top: 0; height: 64px; gap: 22px; flex-wrap: nowrap; white-space: nowrap; }
 .nav a.logo { font-size: 13px; font-weight: 600; margin-right: 6px; }
@@ -112,15 +113,15 @@ main { padding-top: 120px; }
 main.wide { padding-top: 96px; }
 main .brand { display: none; }
 main h1 { margin-top: 0; }
-@media (max-width: 1080px) {
-  body:has(.nav .chip)::before, body:has(.account .actions)::before { height: 112px; }
+@media (max-width: 760px) {
+  body:has(.nav .chip)::before, body:has(:not(.authonly) > .account .actions)::before { height: 112px; }
   .account .actions { top: 66px; right: auto; left: var(--edge); justify-content: flex-start; }
   main, main.wide { padding-top: 156px; }
 }
 @media (max-width: 520px) {
-  .nav { gap: 12px; font-size: 13px; left: 14px; }
+  .nav { gap: 12px; font-size: 13px; left: 20px; }
   .nav a.logo { letter-spacing: .1em; font-size: 11px; margin-right: 0; }
   .nav a[href="/"]:not(.logo) { display: none; }
   .nav a.chip { padding: 4px 9px; font-size: 12px; }
-  .account .actions { left: 14px; right: 14px; }
+  .account .actions { left: 20px; right: 20px; }
 }

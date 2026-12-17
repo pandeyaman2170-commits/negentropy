@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   try {
     const uid = await userId(req);
     if (!uid) return NextResponse.json({ ...base, credits: null });
-    const [credits, history] = await Promise.all([getCredits(uid), getPayments(uid).catch(e => { console.error(e); return []; })]);
+    const [credits, history] = await Promise.all([getCredits(uid), new URL(req.url).searchParams.has("lite") ? [] : getPayments(uid).catch(e => { console.error(e); return []; })]);
     return NextResponse.json({ ...base, credits, history });
   } catch (e) {
     console.error(e);

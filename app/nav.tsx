@@ -11,7 +11,7 @@ export default function Nav() {
     try {
       const t = supabase ? (await supabase.auth.getSession()).data.session?.access_token : null;
       if (!t) return setCredits(null);
-      const r = await fetch("/api/billing", { headers: { authorization: `Bearer ${t}` } });
+      const r = await fetch("/api/billing?lite=1", { headers: { authorization: `Bearer ${t}` } });
       if (r.ok) { const d = await r.json(); setCredits(typeof d.credits === "number" ? d.credits : null); }
     } catch {}
   }, []);
