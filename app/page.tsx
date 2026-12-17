@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buildPdf, type CV } from "@/lib/pdf";
 import Editor from "./editor";
+import Scratch, { scratchInput, type Details } from "./scratch";
 import Account, { type AccountHandle } from "./account";
 import { supabase } from "@/lib/supabase";
 
@@ -10,6 +11,10 @@ type Analysis = { score: number; role: string; level: string; verdict: string; p
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [jd, setJd] = useState("");
+  const [mode, setMode] = useState<"upload" | "scratch">("upload");
+  const [details, setDetails] = useState<Details>({});
+  const [scratchJd, setScratchJd] = useState("");
+  const reset = () => { setA(null); setCv(null); setSavedId(null); setError(""); };
   const [code, setCode] = useState("");
   const [a, setA] = useState<Analysis | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
@@ -68,7 +73,15 @@ export default function Home() {
   }, [cv, onePage]);
 
   async function call(step: "analyze" | "generate") {
-    if (!file || !jd.trim()) return setError("Add your resume and the job description.");
+    let input: { file: File; jd: string };
+    if (mode === "scratch") {
+      const r = scratchInput(details, scratchJd);
+      if ("error" in r) return setError(r.error);
+      input = r;
+    } else {
+      if (!file || !jd.trim()) return setError("Add your resume and the job description.");
+      input = { file, jd };
+    }
     setError("");
     const headers: Record<string, string> = {};
     if (supabase) {
@@ -79,7 +92,7 @@ export default function Home() {
     setBusy(step === "analyze" ? "Reading your resume like a recruiter..." : "Writing your CV. This can take a minute...");
     try {
       const f = new FormData();
-      f.set("resume", file); f.set("pages", onePage ? "1" : "2"); f.set("jd", jd); f.set("code", code);
+      f.set("resume", input.file); f.set("pages", onePage ? "1" : "2"); f.set("jd", input.jd); f.set("code", code);
       if (step === "generate") f.set("answers", JSON.stringify(a?.questions.map((q, i) => ({ question: q, answer: answers[i] || "" }))));
       const res = await fetch(`/api/${step}`, { method: "POST", headers, body: f });
       const data = await res.json().catch(() => ({ error: "The server took too long or failed. Please try again." }));
@@ -110,26 +123,35 @@ export default function Home() {
         </div>}
         <div className="brand">Negentropy</div>
         {!showForm && <div className="topbar">
-          <span className="muted">{file?.name}</span>
-          <button className="ghost" disabled={!!busy} onClick={() => setEditing(true)}>Change resume or job</button>
+          <span className="muted">{mode === "scratch" ? "Built from your details" : file?.name}</span>
+          <button className="ghost" disabled={!!busy} onClick={() => setEditing(true)}>{mode === "scratch" ? "Edit my details" : "Change resume or job"}</button>
         </div>}
         <div hidden={!showForm}>
         <h1>Order from chaos.<br /><span>Offers from order.</span></h1>
         <p className="muted">Upload your resume, paste the job, and get a CV built for that exact role.</p>
 
         <div className="card">
+          <div className="seg tabs">
+            <button type="button" className={mode === "upload" ? "on" : ""} disabled={!!busy} onClick={() => { if (mode !== "upload") { setMode("upload"); reset(); } }}>I have a resume</button>
+            <button type="button" className={mode === "scratch" ? "on" : ""} disabled={!!busy} onClick={() => { if (mode !== "scratch") { setMode("scratch"); reset(); } }}>Start from scratch</button>
+          </div>
+          <div hidden={mode !== "upload"}>
           <label>1. Your resume (PDF, DOCX or TXT, under 3 MB)</label>
           <input type="file" accept=".pdf,.docx,.txt" disabled={!!busy} onChange={e => { setFile(e.target.files?.[0] || null); setA(null); setCv(null); setSavedId(null); }} />
           <label>2. Job description</label>
           <textarea value={jd} disabled={!!busy} onChange={e => { setJd(e.target.value); setA(null); setCv(null); setSavedId(null); }} placeholder="Paste the job description, or the whole job page. We'll find the relevant part." />
-          <label>3. Access code (private beta)</label>
+          </div>
+          {mode === "scratch" && <Scratch details={details} jd={scratchJd} disabled={!!busy}
+            onDetails={d => { setDetails(d); setA(null); setCv(null); setSavedId(null); }}
+            onJd={v => { setScratchJd(v); setA(null); setCv(null); setSavedId(null); }} />}
+          <label>{mode === "upload" ? "3. " : ""}Access code (private beta)</label>
           <input type="password" value={code} disabled={!!busy} onChange={e => setCode(e.target.value)} />
-          <button disabled={!!busy} onClick={() => call("analyze")}>Analyze my resume</button>
+          <button disabled={!!busy} onClick={() => call("analyze")}>{mode === "scratch" ? "Continue" : "Analyze my resume"}</button>
         </div>
         </div>
 
         {a && <>
-          <div className="card result">
+          {mode === "upload" && <div className="card result">
             <div>
             <div className="score">{a.score}</div>
             <div className="muted">{a.role} · {a.level}</div>
@@ -144,7 +166,7 @@ export default function Home() {
               <small className="muted">{p.reason}</small>
             </div>)}
             </div>
-          </div>
+          </div>}
           <div className="card">
             <h3>Help us make it stronger</h3>
             <p className="muted">Answer what you can and skip the rest. We never invent facts.</p>
