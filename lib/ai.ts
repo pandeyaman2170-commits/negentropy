@@ -102,36 +102,68 @@ async function asText(b: Block): Promise<string> {
   return `<resume>\n${text}\n</resume>`;
 }
 
+function explain(status: number) {
+  if (status === 400) return "rejected the request (400)";
+  if (status === 401) return "API key is invalid (401). Check GROQ_API_KEY in Vercel";
+  if (status === 403) return "access denied (403). Check the key's permissions";
+  if (status === 404) return "model not found (404)";
+  if (status === 413) return "request too large for the free plan (413)";
+  if (status === 429) return "free limit reached (429)";
+  return `server error (${status})`;
+}
+
 async function callGroq(system: string, content: Block[]): Promise<string> {
   const base = process.env.GROQ_BASE_URL || "https://api.groq.com";
-  // The free plan allows about 8K tokens per minute, so keep the request small.
-  const limits = [10_000, 6_000, 3_000]; // resume, job description, answers
-  const parts = await Promise.all(content.map(async (b, i) => (await asText(b)).slice(0, limits[i] ?? 500)));
-  const deadline = Date.now() + 60_000;
+  const full = await Promise.all(content.map(asText));
+  const deadline = Date.now() + 62_000;
+  const reasons: string[] = [];
   for (const model of ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]) {
-    const left = deadline - Date.now();
-    if (left < 5_000) break;
-    try {
-      const res = await fetch(`${base}/openai/v1/chat/completions`, {
-        method: "POST",
-        signal: AbortSignal.timeout(Math.min(left, 35_000)),
-        headers: { "content-type": "application/json", authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-        body: JSON.stringify({
-          model,
-          reasoning_effort: "low",
-          max_completion_tokens: 2800,
-          response_format: { type: "json_object" },
-          messages: [{ role: "system", content: system }, { role: "user", content: parts.join("\n\n") }],
-        }),
-      });
-      if (!res.ok) { console.error("Groq error", model, res.status, await res.text()); continue; }
-      const text = (await res.json()).choices?.[0]?.message?.content;
-      if (text) { parseJson(text); return text; }
-    } catch (e) {
-      console.error("Groq request failed", model, e);
+    // The free plan allows about 8K tokens per minute. Start small, go smaller if refused.
+    let limits = [9_000, 5_000, 2_500]; // resume, job description, answers
+    let reason = "ran out of time";
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const left = deadline - Date.now();
+      if (left < 5_000) break;
+      const parts = full.map((t, i) => t.slice(0, limits[i] ?? 500));
+      try {
+        const res = await fetch(`${base}/openai/v1/chat/completions`, {
+          method: "POST",
+          signal: AbortSignal.timeout(Math.min(left, 30_000)),
+          headers: { "content-type": "application/json", authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+          body: JSON.stringify({
+            model,
+            reasoning_effort: "low",
+            max_completion_tokens: 2500,
+            response_format: { type: "json_object" },
+            messages: [{ role: "system", content: system }, { role: "user", content: parts.join("\n\n") }],
+          }),
+        });
+        if (res.ok) {
+          const text = (await res.json()).choices?.[0]?.message?.content || "";
+          try { parseJson(text); return text; } catch { reason = "returned an unreadable answer"; continue; }
+        }
+        console.error("Groq error", model, res.status, await res.text());
+        reason = explain(res.status);
+        if (res.status === 413) { limits = limits.map(n => Math.floor(n * 0.65)); continue; }
+        if (res.status === 429) {
+          const wait = Number(res.headers.get("retry-after")) * 1000;
+          if (wait > 0 && wait < 25_000 && Date.now() + wait < deadline - 8_000) {
+            await new Promise(r => setTimeout(r, wait + 500));
+            continue;
+          }
+        }
+        if (res.status === 400) continue;
+        break;
+      } catch (e) {
+        console.error("Groq request failed", model, e);
+        reason = "did not respond in time";
+        break;
+      }
     }
+    reasons.push(`${model.replace("openai/", "")}: ${reason}`);
+    if (reason.includes("(401)")) break;
   }
-  throw new UserError("Both AI services are busy right now. Please wait a minute and try again.");
+  throw new UserError(`Groq backup failed. ${reasons.join("; ")}.`);
 }
 
 function parseJson(text: string) {
@@ -151,7 +183,13 @@ export async function askJson(system: string, content: Block[]) {
   } catch (e) {
     if (!groq) throw e;
     console.error("Primary AI failed, using Groq:", e);
-    return parseJson(await callGroq(system, content));
+    try {
+      return parseJson(await callGroq(system, content));
+    } catch (g) {
+      if (!(g instanceof UserError)) throw g;
+      const first = e instanceof UserError ? e.message : "Main AI failed unexpectedly.";
+      throw new UserError(`${first} ${g.message}`);
+    }
   }
 }
 
