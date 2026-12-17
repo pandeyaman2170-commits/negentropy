@@ -58,3 +58,6 @@ main.wide { padding-top: 72px; }
 .modal { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal .card { position: relative; width: 100%; max-width: 420px; margin: 0; }
 .account .modal button.close { position: absolute; top: 12px; right: 12px; margin: 0; padding: 6px 11px; }
+.account .modal button.google { width: 100%; margin-top: 20px; padding: 11px; background: #fff; color: #1f1f1f; display: flex; gap: 10px; align-items: center; justify-content: center; }
+.google b { color: #4285f4; font-size: 18px; line-height: 1; }
+.or { text-align: center; color: #939aab; font-size: 12px; margin-top: 16px; }

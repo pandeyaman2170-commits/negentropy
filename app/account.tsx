@@ -3,6 +3,7 @@ import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from 
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { CV } from "@/lib/pdf";
+import GoogleButton from "./google";
 
 type Row = { id: string; title: string; updated_at: string; cv: CV };
 export type AccountHandle = { save: () => Promise<string | null>; ask: () => void };
@@ -23,6 +24,17 @@ export default function Account({ ref, onLogin, onCancel, cv, savedId, onSaved, 
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
+
+  // However the user signs in (email here, or Google in another window), close the dialog and resume.
+  useEffect(() => {
+    if (panel !== "auth" || !supabase) return;
+    if (session) { setPanel(""); setMsg(""); onLogin(); return; }
+    const t = setInterval(async () => {
+      const { data } = await supabase!.auth.getSession();
+      if (data.session) setSession(data.session);
+    }, 700);
+    return () => clearInterval(t);
+  }, [panel, session, onLogin]);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -53,7 +65,7 @@ export default function Account({ ref, onLogin, onCancel, cv, savedId, onSaved, 
     setBusy(false);
     if (error) return setMsg(error.message);
     setPassword("");
-    if (data.session) { setPanel(""); onLogin(); } else setMsg("Check your email for a confirmation link, then log in.");
+    if (!data.session) setMsg("Check your email for a confirmation link, then log in.");
   }
 
   async function save(asNew: boolean): Promise<string> {
@@ -95,6 +107,7 @@ export default function Account({ ref, onLogin, onCancel, cv, savedId, onSaved, 
       {!session && panel === "auth" && <div className="modal" role="dialog" aria-modal="true"><form className="card" onSubmit={submit}>
         <button type="button" className="ghost close" aria-label="Close" onClick={closeAuth}>✕</button>
         <b>{signup ? "Create your account" : "Log in"}</b>
+        <GoogleButton />
         <label>Email</label>
         <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
         <label>Password</label>
