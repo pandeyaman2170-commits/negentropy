@@ -24,6 +24,12 @@ export default function Home() {
   const account = useRef<AccountHandle>(null);
   const pending = useRef<"analyze" | "generate" | null>(null);
   const [draft, setDraft] = useState<CV | null>(null);
+  const [loggedIn, setLoggedIn] = useState(false);
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setLoggedIn(!!s));
+    return () => data.subscription.unsubscribe();
+  }, []);
   useEffect(() => {
     try {
       const d = JSON.parse(localStorage.getItem("negentropy:resume") || "null");
@@ -34,6 +40,7 @@ export default function Home() {
   async function saveEdits() {
     const cloud = await account.current?.save();
     if (cloud) return cloud;
+    if (supabase) { account.current?.ask(); return "Log in to save your resume."; }
     try {
       localStorage.setItem("negentropy:resume", JSON.stringify(cv));
       setDraft(cv);
@@ -89,8 +96,12 @@ export default function Home() {
           onLogin={() => { const step = pending.current; pending.current = null; if (step) call(step); }}
           onCancel={() => { pending.current = null; }} cv={cv} savedId={savedId} onSaved={setSavedId}
           onOpen={(id, saved) => { setSavedId(id); setCv(saved); setTimeout(() => cvTop.current?.scrollIntoView({ behavior: "smooth" }), 100); }}
-          onSignOut={() => { setSavedId(null); setCv(null); }} />
-        {draft && !cv && !busy && <div className="topbar">
+          onSignOut={() => {
+            // Leave nothing behind for the next person on this device.
+            try { localStorage.removeItem("negentropy:resume"); } catch {}
+            window.location.reload();
+          }} />
+        {draft && !cv && !busy && (!supabase || loggedIn) && <div className="topbar">
           <span className="muted">You have a resume saved in this browser{draft.name ? ` (${draft.name})` : ""}.</span>
           <span style={{ display: "flex", gap: 8 }}>
             <button className="ghost" onClick={() => { setSavedId(null); setCv(draft); }}>Open</button>

@@ -28,7 +28,7 @@ export default function Privacy() {
       <p>We do not sell your personal information.</p>
 
       <h2>Storage on your device</h2>
-      <p>We use your browser&apos;s storage to keep you logged in and, if you click Save while logged out, to keep a copy of your resume in that browser. PDFs are generated in your browser.</p>
+      <p>We use your browser&apos;s storage to keep you logged in. Logging out clears your session and any resume copy this site kept in that browser. PDFs are generated in your browser.</p>
 
       <h2>Retention and your choices</h2>
       <ul>
