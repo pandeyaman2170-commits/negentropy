@@ -18,7 +18,7 @@ export async function resumeBlock(file: File): Promise<Block> {
 
 export class UserError extends Error {}
 
-export async function askJson(system: string, content: Block[]) {
+async function callClaude(system: string, content: Block[]): Promise<string> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new UserError("ANTHROPIC_API_KEY is not set on the server.");
   const base = process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com";
@@ -34,11 +34,49 @@ export async function askJson(system: string, content: Block[]) {
   });
   if (!res.ok) {
     console.error("Anthropic error", res.status, await res.text());
-    throw new UserError(`The AI service returned an error (${res.status}). Check your key, credit and model name.`);
+    throw new UserError(`Claude returned an error (${res.status}). Check your key, credit and model name.`);
   }
   const data = await res.json();
   if (data.stop_reason === "max_tokens") throw new UserError("The response was too long. Try a shorter resume.");
-  const text: string = (data.content || []).filter((b: Block) => b.type === "text").map((b: Block) => b.text).join("");
+  return (data.content || []).filter((b: Block) => b.type === "text").map((b: Block) => b.text).join("");
+}
+
+async function callGemini(system: string, content: Block[]): Promise<string> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new UserError("GEMINI_API_KEY is not set on the server.");
+  const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
+  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const parts = content.map(b => {
+    const src = b.source as { media_type: string; data: string } | undefined;
+    return src ? { inlineData: { mimeType: src.media_type, data: src.data } } : { text: b.text };
+  });
+  const res = await fetch(`${base}/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseMimeType: "application/json" },
+    }),
+  });
+  if (!res.ok) {
+    console.error("Gemini error", res.status, await res.text());
+    if (res.status === 429) throw new UserError("Gemini's free limit was reached. Wait a minute and try again.");
+    if (res.status === 403) throw new UserError("Gemini refused the request (403). Check the key and whether the free tier is available on your Google project.");
+    throw new UserError(`Gemini returned an error (${res.status}). Check your key and model name.`);
+  }
+  const data = await res.json();
+  const c = data.candidates?.[0];
+  if (c?.finishReason === "MAX_TOKENS") throw new UserError("The response was too long. Try a shorter resume.");
+  return (c?.content?.parts || []).filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text || "").join("");
+}
+
+export async function askJson(system: string, content: Block[]) {
+  // AI_PROVIDER=claude or gemini. If unset, Gemini is used when its key exists.
+  const provider = process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY ? "gemini" : "claude");
+  if (provider !== "claude" && provider !== "gemini") throw new UserError("AI_PROVIDER must be claude or gemini.");
+  if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) throw new UserError("No AI key is set. Add GEMINI_API_KEY or ANTHROPIC_API_KEY on the server.");
+  const text = await (provider === "gemini" ? callGemini : callClaude)(system, content);
   const start = text.indexOf("{"), end = text.lastIndexOf("}");
   try { return JSON.parse(text.slice(start, end + 1)); }
   catch { throw new UserError("The AI returned an unreadable answer. Please try again."); }

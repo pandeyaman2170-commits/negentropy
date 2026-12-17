@@ -6,7 +6,7 @@ v0.1: upload resume + paste job description, get a match score, answer gap quest
 
 ## Run
 1. `npm install`
-2. Copy `.env.example` to `.env.local` and fill in `ANTHROPIC_API_KEY` and `ACCESS_CODE`
+2. Copy `.env.example` to `.env.local` and fill in `ACCESS_CODE` and either `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`
 3. `npm run dev` and open http://localhost:3000
 
 On Vercel, set the same two variables under Environment Variables, then deploy.
