@@ -1,6 +1,14 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: #07080c; color: #e8eaf0; font: 16px/1.6 system-ui, sans-serif; }
 main { max-width: 860px; margin: 0 auto; padding: 48px 20px 96px; }
+main.wide { max-width: 1200px; padding-top: 24px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.topbar button { margin: 0; padding: 8px 16px; }
+.result { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; margin-top: 16px; }
+.result h3 { margin-bottom: 4px; }
+.result ul { margin: 0; padding-left: 20px; }
+.result .param:first-child { margin-top: 0; }
+@media (max-width: 800px) { .result { grid-template-columns: 1fr; } }
 .brand { letter-spacing: .35em; font-size: 12px; color: #7df9d1; text-transform: uppercase; }
 h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.08; margin: 16px 0 12px; font-weight: 600; }
 h1 span { color: #7df9d1; }
