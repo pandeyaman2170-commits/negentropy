@@ -61,3 +61,9 @@ main.wide { padding-top: 72px; }
 .account .modal button.google { width: 100%; margin-top: 20px; padding: 11px; background: #fff; color: #1f1f1f; display: flex; gap: 10px; align-items: center; justify-content: center; }
 .google b { color: #4285f4; font-size: 18px; line-height: 1; }
 .or { text-align: center; color: #939aab; font-size: 12px; margin-top: 16px; }
+.foot { display: flex; gap: 20px; justify-content: center; padding: 0 20px 32px; font-size: 13px; }
+.foot a { color: #939aab; }
+.legal a { color: #7df9d1; }
+.legal h1 { font-size: 34px; margin-bottom: 4px; }
+.legal h2 { font-size: 20px; margin: 32px 0 8px; }
+.legal li { margin-top: 8px; }
