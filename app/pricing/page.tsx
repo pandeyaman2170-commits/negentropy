@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Account, { type AccountHandle } from "../account";
 import { supabase } from "@/lib/supabase";
 import { PACKS, type PackId } from "@/lib/packs";
 
@@ -26,6 +27,8 @@ export default function Pricing() {
   const [status, setStatus] = useState<Status | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const account = useRef<AccountHandle>(null);
+  const pending = useRef<PackId | null>(null);
 
   const refresh = useCallback(async () => {
     const t = await token();
@@ -37,7 +40,7 @@ export default function Pricing() {
   async function buy(pack: PackId) {
     setMsg("");
     const t = await token();
-    if (!t) return setMsg("Please log in first: go to the home page, click Log in, then come back here.");
+    if (!t) { pending.current = pack; account.current?.ask(); return; }
     setBusy(true);
     try {
       const [Razorpay, res] = await Promise.all([loadCheckout(),
@@ -69,6 +72,11 @@ export default function Pricing() {
 
   return (
     <main className="legal">
+      <div className="authonly">
+        <Account ref={account} cv={null} savedId={null} onSaved={() => {}} onOpen={() => {}} onSignOut={() => {}}
+          onLogin={() => { const pack = pending.current; pending.current = null; refresh(); if (pack) buy(pack); }}
+          onCancel={() => { pending.current = null; }} />
+      </div>
       <a href="/">← Negentropy</a>
       <h1>Pricing</h1>
       <p className="muted">Your first resume is free. Pay only if you want more. One-time payment, no subscription.</p>

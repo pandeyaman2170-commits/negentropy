@@ -74,3 +74,4 @@ main.wide { padding-top: 72px; }
 @media (max-width: 640px) { .plans { grid-template-columns: 1fr; } }
 a.link { color: #7df9d1; }
 .legal a.btn, a.btn { color: #04120e; margin-top: 12px; }
+.authonly .account .actions, .authonly .account > p { display: none; }
