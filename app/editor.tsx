@@ -1,6 +1,9 @@
+import { useState } from "react";
 import type { CV } from "@/lib/pdf";
 
-export default function Editor({ cv, onChange }: { cv: CV; onChange: (cv: CV) => void }) {
+export default function Editor({ cv, onChange, onSave }: { cv: CV; onChange: (cv: CV) => void; onSave: () => Promise<string> }) {
+  const [msg, setMsg] = useState<{ text: string; for: CV } | null>(null);
+  const [busy, setBusy] = useState(false);
   const edit = (fn: (c: CV) => void) => { const c = structuredClone(cv); fn(c); onChange(c); };
   return (
     <details className="card">
@@ -25,6 +28,10 @@ export default function Editor({ cv, onChange }: { cv: CV; onChange: (cv: CV) =>
           <textarea value={(it.bullets || []).join("\n")} onChange={e => edit(c => { c.sections[i].items[j].bullets = e.target.value.split("\n"); })} />
         </div>)}
       </div>)}
+      <div>
+        <button disabled={busy} onClick={async () => { setBusy(true); setMsg({ text: await onSave(), for: cv }); setBusy(false); }}>Save changes</button>
+        {msg?.for === cv && <p className="muted" role="status">{msg.text}</p>}
+      </div>
     </details>
   );
 }

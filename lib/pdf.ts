@@ -1,5 +1,5 @@
 import fontkit from "@pdf-lib/fontkit";
-import { PDFDocument, PDFFont, PDFPage, rgb } from "pdf-lib";
+import { PDFDocument, PDFFont, PDFPage, PDFString, rgb } from "pdf-lib";
 
 export type CV = {
   name: string; headline: string; contact: string[]; summary: string;
@@ -18,6 +18,13 @@ function loadFonts() {
     return r.arrayBuffer();
   })).catch(e => { fontFiles = null; throw e; });
   return fontFiles;
+}
+
+function hrefFor(text: string) {
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return `mailto:${text}`;
+  if (/^https?:\/\/\S+$/i.test(text)) return text;
+  if (/^([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(text)) return `https://${text}`;
+  return "";
 }
 
 const clean = (s: unknown) => String(s ?? "").replace(/\s+/g, " ").trim();
@@ -70,8 +77,35 @@ async function render(cv: CV, scale: number, files: ArrayBuffer[]) {
 
   para(cv.name, B, 22 * scale, M, width, true);
   if (clean(cv.headline)) { y -= 2 * scale; para(cv.headline, I, size * 1.05, M, width, true); }
-  const contact = (cv.contact || []).map(clean).filter(Boolean).join("  |  ");
-  if (contact) { y -= 2 * scale; para(contact, R, size * 0.95, M, width, true); }
+  const contact = (cv.contact || []).map(clean).filter(Boolean);
+  if (contact.length) {
+    y -= 2 * scale;
+    const s = size * 0.95, sep = "  |  ", sw = R.widthOfTextAtSize(sep, s);
+    const rows: string[][] = [[]];
+    let used = 0;
+    for (const c of contact) {
+      const w = R.widthOfTextAtSize(c, s);
+      if (rows[rows.length - 1].length && used + sw + w > width) { rows.push([]); used = 0; }
+      used += (rows[rows.length - 1].length ? sw : 0) + w;
+      rows[rows.length - 1].push(c);
+    }
+    for (const row of rows) {
+      if (row.length === 1 && R.widthOfTextAtSize(row[0], s) > width) { para(row[0], R, s, M, width, true); continue; }
+      need(s * 1.25);
+      y -= s * 1.25;
+      let x = (W - R.widthOfTextAtSize(row.join(sep), s)) / 2;
+      row.forEach((c, i) => {
+        if (i) { page.drawText(sep, { x, y, size: s, font: R, color: black }); x += sw; }
+        const w = R.widthOfTextAtSize(c, s), href = hrefFor(c);
+        page.drawText(c, { x, y, size: s, font: R, color: black });
+        if (href) page.node.addAnnot(doc.context.register(doc.context.obj({
+          Type: "Annot", Subtype: "Link", Rect: [x, y - 2, x + w, y + s], Border: [0, 0, 0],
+          A: { Type: "Action", S: "URI", URI: PDFString.of(encodeURI(href).replace(/[()]/g, escape)) },
+        })));
+        x += w;
+      });
+    }
+  }
   if (clean(cv.summary)) { section("Summary"); para(cv.summary, R); }
 
   for (const sec of cv.sections || []) {

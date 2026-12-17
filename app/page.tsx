@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buildPdf, type CV } from "@/lib/pdf";
 import Editor from "./editor";
-import Account from "./account";
+import Account, { type AccountHandle } from "./account";
 
 type Analysis = { score: number; role: string; level: string; verdict: string; parameters: { name: string; score: number; reason: string }[]; problems: string[]; questions: string[] };
 
@@ -20,6 +20,24 @@ export default function Home() {
   const [pdf, setPdf] = useState<{ url: string; pages: number } | null>(null);
   const [pdfError, setPdfError] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
+  const account = useRef<AccountHandle>(null);
+  const [draft, setDraft] = useState<CV | null>(null);
+  useEffect(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem("negentropy:resume") || "null");
+      if (d && typeof d === "object" && Array.isArray(d.sections)) setDraft(d);
+    } catch {}
+  }, []);
+
+  async function saveEdits() {
+    const cloud = await account.current?.save();
+    if (cloud) return cloud;
+    try {
+      localStorage.setItem("negentropy:resume", JSON.stringify(cv));
+      setDraft(cv);
+      return "Saved in this browser.";
+    } catch { return "Your browser blocked saving. Download the PDF instead."; }
+  }
   const cvTop = useRef<HTMLDivElement>(null);
   const showForm = !a || editing;
 
@@ -59,9 +77,16 @@ export default function Home() {
   return (
     <main className={showForm ? "" : "wide"}>
       <div className="noprint">
-        <Account cv={cv} savedId={savedId} onSaved={setSavedId}
+        <Account ref={account} cv={cv} savedId={savedId} onSaved={setSavedId}
           onOpen={(id, saved) => { setSavedId(id); setCv(saved); setTimeout(() => cvTop.current?.scrollIntoView({ behavior: "smooth" }), 100); }}
           onSignOut={() => { setSavedId(null); setCv(null); }} />
+        {draft && !cv && !busy && <div className="topbar">
+          <span className="muted">You have a resume saved in this browser{draft.name ? ` (${draft.name})` : ""}.</span>
+          <span style={{ display: "flex", gap: 8 }}>
+            <button className="ghost" onClick={() => { setSavedId(null); setCv(draft); }}>Open</button>
+            <button className="ghost" onClick={() => { if (!confirm("Delete the resume saved in this browser?")) return; try { localStorage.removeItem("negentropy:resume"); } catch {} setDraft(null); }}>Delete</button>
+          </span>
+        </div>}
         <div className="brand">Negentropy</div>
         {!showForm && <div className="topbar">
           <span className="muted">{file?.name}</span>
@@ -128,7 +153,7 @@ export default function Home() {
               <span className="muted"> {pdf.pages} {pdf.pages === 1 ? "page" : "pages"} · Latin Modern (LaTeX font)</span>
             </>}
           </div>
-          <Editor cv={cv} onChange={setCv} />
+          <Editor cv={cv} onChange={setCv} onSave={saveEdits} />
         </>}
       </div>
     </main>

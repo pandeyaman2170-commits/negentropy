@@ -1,13 +1,14 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { CV } from "@/lib/pdf";
 
 type Row = { id: string; title: string; updated_at: string; cv: CV };
-type Props = { cv: CV | null; savedId: string | null; onSaved: (id: string | null) => void; onOpen: (id: string, cv: CV) => void; onSignOut: () => void };
+export type AccountHandle = { save: () => Promise<string | null> };
+type Props = { ref?: Ref<AccountHandle>; cv: CV | null; savedId: string | null; onSaved: (id: string | null) => void; onOpen: (id: string, cv: CV) => void; onSignOut: () => void };
 
-export default function Account({ cv, savedId, onSaved, onOpen, onSignOut }: Props) {
+export default function Account({ ref, cv, savedId, onSaved, onOpen, onSignOut }: Props) {
   const [session, setSession] = useState<Session | null>(null);
   const [panel, setPanel] = useState<"" | "auth" | "list">("");
   const [signup, setSignup] = useState(false);
@@ -30,6 +31,9 @@ export default function Account({ cv, savedId, onSaved, onOpen, onSignOut }: Pro
     setRows(data as Row[]);
   }, []);
 
+  // Resolves to a status message, or null when there is no account to save to.
+  useImperativeHandle(ref, () => ({ save: async () => (session ? save(false) : null) }));
+
   if (!supabase) return null;
   const db = supabase;
 
@@ -46,16 +50,18 @@ export default function Account({ cv, savedId, onSaved, onOpen, onSignOut }: Pro
     if (data.session) setPanel(""); else setMsg("Check your email for a confirmation link, then log in.");
   }
 
-  async function save(asNew: boolean) {
-    if (!cv) return;
+  async function save(asNew: boolean): Promise<string> {
+    if (!cv || !supabase) return "Nothing to save.";
+    const db = supabase;
     setBusy(true); setMsg("");
     const row = { title: [cv.name, cv.headline].filter(Boolean).join(" · ").slice(0, 200) || "Resume", cv, updated_at: new Date().toISOString() };
     const q = savedId && !asNew ? db.from("resumes").update(row).eq("id", savedId) : db.from("resumes").insert(row);
     const { data, error } = await q.select("id").single();
     setBusy(false);
-    if (error) return setMsg(`Could not save: ${error.message}`);
+    if (error) { const m = `Could not save: ${error.message}`; setMsg(m); return m; }
     onSaved(data.id); setMsg("Saved.");
     if (panel === "list") load();
+    return "Saved to your account.";
   }
 
   async function remove(id: string) {
