@@ -5,12 +5,27 @@ import { ANALYZE, GENERATE, UserError, askJson, resumeBlock } from "@/lib/ai";
 
 export const maxDuration = 180;
 
+// When Supabase is configured, only logged-in users may spend AI quota.
+async function loggedIn(req: Request) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return true;
+  const auth = req.headers.get("authorization");
+  if (!auth?.startsWith("Bearer ")) return false;
+  const res = await fetch(`${url.replace(/\/+$/, "")}/auth/v1/user`, {
+    headers: { apikey: key, authorization: auth }, cache: "no-store", signal: AbortSignal.timeout(10_000),
+  });
+  if (res.ok) return true;
+  if (res.status === 401 || res.status === 403) return false;
+  throw new Error(`Supabase auth check failed: ${res.status}`);
+}
+
 const hash = (s: string) => createHash("sha256").update(s).digest();
 
 export async function POST(req: Request, { params }: { params: Promise<{ step: string }> }) {
   const { step } = await params;
   if (step !== "analyze" && step !== "generate") return NextResponse.json({ error: "Not found" }, { status: 404 });
   try {
+    if (!(await loggedIn(req))) return NextResponse.json({ error: "Please log in to continue." }, { status: 401 });
     const form = await req.formData();
     const code = process.env.ACCESS_CODE;
     if (!code) throw new UserError("ACCESS_CODE is not set on the server.");

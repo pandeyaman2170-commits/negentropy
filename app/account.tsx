@@ -5,10 +5,10 @@ import { supabase } from "@/lib/supabase";
 import type { CV } from "@/lib/pdf";
 
 type Row = { id: string; title: string; updated_at: string; cv: CV };
-export type AccountHandle = { save: () => Promise<string | null> };
-type Props = { ref?: Ref<AccountHandle>; cv: CV | null; savedId: string | null; onSaved: (id: string | null) => void; onOpen: (id: string, cv: CV) => void; onSignOut: () => void };
+export type AccountHandle = { save: () => Promise<string | null>; ask: () => void };
+type Props = { ref?: Ref<AccountHandle>; onLogin: () => void; onCancel: () => void; cv: CV | null; savedId: string | null; onSaved: (id: string | null) => void; onOpen: (id: string, cv: CV) => void; onSignOut: () => void };
 
-export default function Account({ ref, cv, savedId, onSaved, onOpen, onSignOut }: Props) {
+export default function Account({ ref, onLogin, onCancel, cv, savedId, onSaved, onOpen, onSignOut }: Props) {
   const [session, setSession] = useState<Session | null>(null);
   const [panel, setPanel] = useState<"" | "auth" | "list">("");
   const [signup, setSignup] = useState(false);
@@ -32,7 +32,13 @@ export default function Account({ ref, cv, savedId, onSaved, onOpen, onSignOut }
   }, []);
 
   // Resolves to a status message, or null when there is no account to save to.
-  useImperativeHandle(ref, () => ({ save: async () => (session ? save(false) : null) }));
+  useImperativeHandle(ref, () => ({
+    save: async () => (session ? save(false) : null),
+    ask: () => { setSignup(true); setMsg(""); setPanel("auth"); },
+  }));
+
+  const openAuth = (asSignup: boolean) => { setSignup(asSignup); setMsg(""); setPanel("auth"); };
+  const closeAuth = () => { setPanel(""); setMsg(""); setPassword(""); onCancel(); };
 
   if (!supabase) return null;
   const db = supabase;
@@ -47,7 +53,7 @@ export default function Account({ ref, cv, savedId, onSaved, onOpen, onSignOut }
     setBusy(false);
     if (error) return setMsg(error.message);
     setPassword("");
-    if (data.session) setPanel(""); else setMsg("Check your email for a confirmation link, then log in.");
+    if (data.session) { setPanel(""); onLogin(); } else setMsg("Check your email for a confirmation link, then log in.");
   }
 
   async function save(asNew: boolean): Promise<string> {
@@ -80,10 +86,14 @@ export default function Account({ ref, cv, savedId, onSaved, onOpen, onSignOut }
           {cv && savedId && <button className="ghost" disabled={busy} onClick={() => save(true)}>Save as new</button>}
           <button className="ghost" onClick={() => { setMsg(""); if (panel !== "list") load(); setPanel(panel === "list" ? "" : "list"); }}>My resumes</button>
           <button className="ghost" onClick={async () => { await db.auth.signOut({ scope: "local" }); setRows([]); setPanel(""); setMsg(""); onSignOut(); }}>Log out</button>
-        </> : <button className="ghost" onClick={() => setPanel(panel === "auth" ? "" : "auth")}>{cv ? "Log in to save" : "Log in"}</button>}
+        </> : <>
+          <button className="ghost" onClick={() => openAuth(false)}>Log in</button>
+          <button onClick={() => openAuth(true)}>Sign up</button>
+        </>}
       </div>
-      {msg && <p className="muted" role="status">{msg}</p>}
-      {!session && panel === "auth" && <form className="card" onSubmit={submit}>
+      {msg && panel !== "auth" && <p className="muted" role="status">{msg}</p>}
+      {!session && panel === "auth" && <div className="modal" role="dialog" aria-modal="true"><form className="card" onSubmit={submit}>
+        <button type="button" className="ghost close" aria-label="Close" onClick={closeAuth}>✕</button>
         <b>{signup ? "Create your account" : "Log in"}</b>
         <label>Email</label>
         <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
@@ -93,7 +103,8 @@ export default function Account({ ref, cv, savedId, onSaved, onOpen, onSignOut }
           <button disabled={busy}>{signup ? "Sign up" : "Log in"}</button>
           <button type="button" className="ghost" onClick={() => { setSignup(!signup); setMsg(""); }}>{signup ? "I have an account" : "New here? Sign up"}</button>
         </div>
-      </form>}
+        {msg && <p className="muted" role="status">{msg}</p>}
+      </form></div>}
       {session && panel === "list" && <div className="card">
         <b>My resumes</b>
         {rows.length === 0 && <p className="muted">Nothing saved yet.</p>}

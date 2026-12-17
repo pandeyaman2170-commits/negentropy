@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { buildPdf, type CV } from "@/lib/pdf";
 import Editor from "./editor";
 import Account, { type AccountHandle } from "./account";
+import { supabase } from "@/lib/supabase";
 
 type Analysis = { score: number; role: string; level: string; verdict: string; parameters: { name: string; score: number; reason: string }[]; problems: string[]; questions: string[] };
 
@@ -21,6 +22,7 @@ export default function Home() {
   const [pdfError, setPdfError] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
   const account = useRef<AccountHandle>(null);
+  const pending = useRef<"analyze" | "generate" | null>(null);
   const [draft, setDraft] = useState<CV | null>(null);
   useEffect(() => {
     try {
@@ -61,12 +63,18 @@ export default function Home() {
   async function call(step: "analyze" | "generate") {
     if (!file || !jd.trim()) return setError("Add your resume and the job description.");
     setError("");
+    const headers: Record<string, string> = {};
+    if (supabase) {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) { pending.current = step; account.current?.ask(); return; }
+      headers.authorization = `Bearer ${data.session.access_token}`;
+    }
     setBusy(step === "analyze" ? "Reading your resume like a recruiter..." : "Writing your CV. This can take a minute...");
     try {
       const f = new FormData();
       f.set("resume", file); f.set("pages", onePage ? "1" : "2"); f.set("jd", jd); f.set("code", code);
       if (step === "generate") f.set("answers", JSON.stringify(a?.questions.map((q, i) => ({ question: q, answer: answers[i] || "" }))));
-      const res = await fetch(`/api/${step}`, { method: "POST", body: f });
+      const res = await fetch(`/api/${step}`, { method: "POST", headers, body: f });
       const data = await res.json().catch(() => ({ error: "The server took too long or failed. Please try again." }));
       if (!res.ok || data.error) throw new Error(data.error);
       if (step === "analyze") { setA(data); setAnswers([]); setCv(null); setSavedId(null); setEditing(false); } else { setCv(data); setSavedId(null); }
@@ -77,7 +85,9 @@ export default function Home() {
   return (
     <main className={showForm ? "" : "wide"}>
       <div className="noprint">
-        <Account ref={account} cv={cv} savedId={savedId} onSaved={setSavedId}
+        <Account ref={account}
+          onLogin={() => { const step = pending.current; pending.current = null; if (step) call(step); }}
+          onCancel={() => { pending.current = null; }} cv={cv} savedId={savedId} onSaved={setSavedId}
           onOpen={(id, saved) => { setSavedId(id); setCv(saved); setTimeout(() => cvTop.current?.scrollIntoView({ behavior: "smooth" }), 100); }}
           onSignOut={() => { setSavedId(null); setCv(null); }} />
         {draft && !cv && !busy && <div className="topbar">

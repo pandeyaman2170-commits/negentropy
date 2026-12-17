@@ -52,3 +52,9 @@ summary { cursor: pointer; font-weight: 600; }
 .account .card { margin-top: 12px; margin-bottom: 16px; }
 .saved { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #20242f; }
 .saved > div:last-child { display: flex; gap: 8px; }
+main { padding-top: 80px; }
+main.wide { padding-top: 72px; }
+.account .actions { position: absolute; top: 18px; right: 20px; }
+.modal { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal .card { position: relative; width: 100%; max-width: 420px; margin: 0; }
+.account .modal button.close { position: absolute; top: 12px; right: 12px; margin: 0; padding: 6px 11px; }
