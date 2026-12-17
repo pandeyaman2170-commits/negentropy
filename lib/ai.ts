@@ -45,12 +45,21 @@ async function callGemini(system: string, content: Block[]): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new UserError("GEMINI_API_KEY is not set on the server.");
   const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
-  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const primary = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const models = [...new Set([primary, "gemini-3.6-flash", "gemini-3.5-flash-lite"])];
+  models.splice(1, 0, primary); // try the main model twice before falling back
   const parts = content.map(b => {
     const src = b.source as { media_type: string; data: string } | undefined;
     return src ? { inlineData: { mimeType: src.media_type, data: src.data } } : { text: b.text };
   });
-  const res = await fetch(`${base}/v1beta/models/${model}:generateContent`, {
+  const deadline = Date.now() + 170_000;
+  let res: Response | undefined;
+  for (let i = 0; i < models.length; i++) {
+    const left = deadline - Date.now();
+    if (left < 5_000) break;
+    try {
+      res = await fetch(`${base}/v1beta/models/${models[i]}:generateContent`, {
+    signal: AbortSignal.timeout(Math.min(left, 75_000)),
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
@@ -59,8 +68,19 @@ async function callGemini(system: string, content: Block[]): Promise<string> {
       generationConfig: { responseMimeType: "application/json" },
     }),
   });
+    } catch (e) {
+      console.error("Gemini request failed", models[i], e);
+      res = undefined;
+      continue;
+    }
+    if (![429, 500, 502, 503, 504].includes(res.status)) break;
+    console.error("Gemini busy", models[i], res.status);
+    if (i < models.length - 1) await new Promise(r => setTimeout(r, 1500));
+  }
+  if (!res) throw new UserError("Gemini didn't respond in time. Please try again in a minute.");
   if (!res.ok) {
     console.error("Gemini error", res.status, await res.text());
+    if ([500, 502, 503, 504].includes(res.status)) throw new UserError("Google's AI is very busy right now. Please try again in a minute.");
     if (res.status === 429) throw new UserError("Gemini's free limit was reached. Wait a minute and try again.");
     if (res.status === 403) throw new UserError("Gemini refused the request (403). Check the key and whether the free tier is available on your Google project.");
     throw new UserError(`Gemini returned an error (${res.status}). Check your key and model name.`);
