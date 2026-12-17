@@ -75,3 +75,28 @@ main.wide { padding-top: 72px; }
 a.link { color: #7df9d1; }
 .legal a.btn, a.btn { color: #04120e; margin-top: 12px; }
 .authonly .account .actions, .authonly .account > p { display: none; }
+.nav { position: absolute; top: 18px; left: 20px; display: flex; align-items: center; gap: 18px; font-size: 14px; min-height: 33px; }
+.nav a { color: #939aab; text-decoration: none; }
+.nav a:hover, .nav a.on { color: #e8eaf0; }
+.nav a.logo { color: #7df9d1; letter-spacing: .25em; text-transform: uppercase; font-size: 12px; }
+.nav a.chip { border: 1px solid #2a3040; border-radius: 999px; padding: 5px 12px; color: #7df9d1; font-size: 13px; }
+.nav a.chip.empty { color: #ffb86b; border-color: #5a4025; }
+.plans .card { position: relative; }
+.plans .card.best { border-color: #7df9d1; }
+.badge { position: absolute; top: -11px; right: 16px; background: #7df9d1; color: #04120e; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 10px; }
+.plans { margin-top: 12px; }
+.balance { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.balance a.btn { margin: 0; padding: 9px 18px; text-decoration: none; }
+.result-box { margin-bottom: 16px; border-left-width: 3px; }
+.result-box p { margin: 6px 0 0; }
+.result-box.success { border-left-color: #7df9d1; }
+.result-box.failed { border-left-color: #ff8b8b; }
+.result-box.cancelled { border-left-color: #939aab; }
+.result-box.pending { border-left-color: #ffb86b; }
+.legal a.btn { display: inline-block; text-decoration: none; }
+@media (max-width: 820px) {
+  main { padding-top: 120px; }
+  main.wide { padding-top: 112px; }
+  .nav { left: 16px; right: 16px; gap: 14px; flex-wrap: wrap; top: 14px; }
+  .account .actions { top: 60px; right: auto; left: 16px; }
+}

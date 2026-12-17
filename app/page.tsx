@@ -203,7 +203,7 @@ export default function Home() {
         {busy && <p className="muted">{busy}</p>}
         {error && <p className="error">{error}</p>}
         {needCredits && <a className="btn" href="/pricing" target="_blank" rel="noopener">Get more resumes</a>}
-        {billing?.enabled && loggedIn && typeof billing.credits === "number" && <p className="muted">{billing.credits} {billing.credits === 1 ? "resume" : "resumes"} left · <a className="link" href="/pricing" target="_blank" rel="noopener">Buy more</a></p>}
+        {billing?.enabled && loggedIn && billing.credits === 0 && !needCredits && !cv && <p className="muted">You have no resumes left. <a className="link" href="/pricing" target="_blank" rel="noopener">See plans</a></p>}
         <div ref={cvTop} />
         {cv && <>
           {cv.warnings?.length > 0 && <div className="card"><b>Check before sending</b><ul>{cv.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></div>}

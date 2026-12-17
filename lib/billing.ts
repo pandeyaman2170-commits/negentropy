@@ -24,6 +24,12 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 }
 
 export const getCredits = (uid: string) => rpc<number>("get_credits", { uid });
+export async function getPayments(uid: string) {
+  const { data, error } = await admin().from("payments").select("pack,credits,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(20);
+  if (error) throw new Error(`payments: ${error.message}`);
+  return data;
+}
+
 export const useCredit = (uid: string) => rpc<boolean>("use_credit", { uid });
 export const returnCredit = (uid: string) => rpc<void>("return_credit", { uid });
 export const useAnalysis = (uid: string) => rpc<boolean>("use_analysis", { uid, daily_limit: 20 });

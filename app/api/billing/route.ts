@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { billingOn, getCredits, razorpayOn, userId } from "@/lib/billing";
+import { billingOn, getCredits, getPayments, razorpayOn, userId } from "@/lib/billing";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,9 @@ export async function GET(req: Request) {
   if (!billingOn()) return NextResponse.json(base);
   try {
     const uid = await userId(req);
-    return NextResponse.json({ ...base, credits: uid ? await getCredits(uid) : null });
+    if (!uid) return NextResponse.json({ ...base, credits: null });
+    const [credits, history] = await Promise.all([getCredits(uid), getPayments(uid).catch(e => { console.error(e); return []; })]);
+    return NextResponse.json({ ...base, credits, history });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ ...base, credits: null });
