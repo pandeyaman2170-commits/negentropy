@@ -1,0 +1,104 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
+import type { CV } from "@/lib/pdf";
+
+type Row = { id: string; title: string; updated_at: string; cv: CV };
+type Props = { cv: CV | null; savedId: string | null; onSaved: (id: string | null) => void; onOpen: (id: string, cv: CV) => void; onSignOut: () => void };
+
+export default function Account({ cv, savedId, onSaved, onOpen, onSignOut }: Props) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [panel, setPanel] = useState<"" | "auth" | "list">("");
+  const [signup, setSignup] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const load = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.from("resumes").select("id,title,updated_at,cv").order("updated_at", { ascending: false });
+    if (error) return setMsg(error.message);
+    setRows(data as Row[]);
+  }, []);
+
+  if (!supabase) return null;
+  const db = supabase;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setMsg("");
+    const creds = { email, password };
+    const { data, error } = signup
+      ? await db.auth.signUp({ ...creds, options: { emailRedirectTo: window.location.origin } })
+      : await db.auth.signInWithPassword(creds);
+    setBusy(false);
+    if (error) return setMsg(error.message);
+    setPassword("");
+    if (data.session) setPanel(""); else setMsg("Check your email for a confirmation link, then log in.");
+  }
+
+  async function save(asNew: boolean) {
+    if (!cv) return;
+    setBusy(true); setMsg("");
+    const row = { title: [cv.name, cv.headline].filter(Boolean).join(" · ").slice(0, 200) || "Resume", cv, updated_at: new Date().toISOString() };
+    const q = savedId && !asNew ? db.from("resumes").update(row).eq("id", savedId) : db.from("resumes").insert(row);
+    const { data, error } = await q.select("id").single();
+    setBusy(false);
+    if (error) return setMsg(`Could not save: ${error.message}`);
+    onSaved(data.id); setMsg("Saved.");
+    if (panel === "list") load();
+  }
+
+  async function remove(id: string) {
+    if (!confirm("Delete this resume permanently?")) return;
+    const { error } = await db.from("resumes").delete().eq("id", id);
+    if (error) return setMsg(error.message);
+    if (id === savedId) onSaved(null);
+    load();
+  }
+
+  return (
+    <div className="account">
+      <div className="actions">
+        {session ? <>
+          {cv && <button disabled={busy} onClick={() => save(false)}>{savedId ? "Save changes" : "Save resume"}</button>}
+          {cv && savedId && <button className="ghost" disabled={busy} onClick={() => save(true)}>Save as new</button>}
+          <button className="ghost" onClick={() => { setMsg(""); if (panel !== "list") load(); setPanel(panel === "list" ? "" : "list"); }}>My resumes</button>
+          <button className="ghost" onClick={async () => { await db.auth.signOut({ scope: "local" }); setRows([]); setPanel(""); setMsg(""); onSignOut(); }}>Log out</button>
+        </> : <button className="ghost" onClick={() => setPanel(panel === "auth" ? "" : "auth")}>{cv ? "Log in to save" : "Log in"}</button>}
+      </div>
+      {msg && <p className="muted" role="status">{msg}</p>}
+      {!session && panel === "auth" && <form className="card" onSubmit={submit}>
+        <b>{signup ? "Create your account" : "Log in"}</b>
+        <label>Email</label>
+        <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+        <label>Password</label>
+        <input type="password" required minLength={6} autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} />
+        <div>
+          <button disabled={busy}>{signup ? "Sign up" : "Log in"}</button>
+          <button type="button" className="ghost" onClick={() => { setSignup(!signup); setMsg(""); }}>{signup ? "I have an account" : "New here? Sign up"}</button>
+        </div>
+      </form>}
+      {session && panel === "list" && <div className="card">
+        <b>My resumes</b>
+        {rows.length === 0 && <p className="muted">Nothing saved yet.</p>}
+        {rows.map(r => <div className="saved" key={r.id}>
+          <div>{r.title}<br /><small className="muted">{new Date(r.updated_at).toLocaleString()}</small></div>
+          <div>
+            <button className="ghost" onClick={() => { onOpen(r.id, r.cv); setPanel(""); setMsg(""); }}>Open</button>
+            <button className="ghost" onClick={() => remove(r.id)}>Delete</button>
+          </div>
+        </div>)}
+      </div>}
+    </div>
+  );
+}

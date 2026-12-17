@@ -12,4 +12,4 @@ v0.1: upload resume + paste job description, get a match score, answer gap quest
 On Vercel, set the same two variables under Environment Variables, then deploy.
 
 ## Not built yet
-Login, database, payments, DOCX export, rate limiting. The access code is a temporary gate for private testing.
+Payments, DOCX export, rate limiting. The access code is a temporary gate for private testing.

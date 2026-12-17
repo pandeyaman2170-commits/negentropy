@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buildPdf, type CV } from "@/lib/pdf";
 import Editor from "./editor";
+import Account from "./account";
 
 type Analysis = { score: number; role: string; level: string; verdict: string; parameters: { name: string; score: number; reason: string }[]; problems: string[]; questions: string[] };
 
@@ -18,6 +19,7 @@ export default function Home() {
   const [onePage, setOnePage] = useState(true);
   const [pdf, setPdf] = useState<{ url: string; pages: number } | null>(null);
   const [pdfError, setPdfError] = useState("");
+  const [savedId, setSavedId] = useState<string | null>(null);
   const cvTop = useRef<HTMLDivElement>(null);
   const showForm = !a || editing;
 
@@ -49,7 +51,7 @@ export default function Home() {
       const res = await fetch(`/api/${step}`, { method: "POST", body: f });
       const data = await res.json().catch(() => ({ error: "The server took too long or failed. Please try again." }));
       if (!res.ok || data.error) throw new Error(data.error);
-      if (step === "analyze") { setA(data); setAnswers([]); setCv(null); setEditing(false); } else setCv(data);
+      if (step === "analyze") { setA(data); setAnswers([]); setCv(null); setSavedId(null); setEditing(false); } else { setCv(data); setSavedId(null); }
     } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); }
     setBusy("");
   }
@@ -57,6 +59,9 @@ export default function Home() {
   return (
     <main className={showForm ? "" : "wide"}>
       <div className="noprint">
+        <Account cv={cv} savedId={savedId} onSaved={setSavedId}
+          onOpen={(id, saved) => { setSavedId(id); setCv(saved); setTimeout(() => cvTop.current?.scrollIntoView({ behavior: "smooth" }), 100); }}
+          onSignOut={() => { setSavedId(null); setCv(null); }} />
         <div className="brand">Negentropy</div>
         {!showForm && <div className="topbar">
           <span className="muted">{file?.name}</span>
@@ -68,9 +73,9 @@ export default function Home() {
 
         <div className="card">
           <label>1. Your resume (PDF, DOCX or TXT, under 3 MB)</label>
-          <input type="file" accept=".pdf,.docx,.txt" disabled={!!busy} onChange={e => { setFile(e.target.files?.[0] || null); setA(null); setCv(null); }} />
+          <input type="file" accept=".pdf,.docx,.txt" disabled={!!busy} onChange={e => { setFile(e.target.files?.[0] || null); setA(null); setCv(null); setSavedId(null); }} />
           <label>2. Job description</label>
-          <textarea value={jd} disabled={!!busy} onChange={e => { setJd(e.target.value); setA(null); setCv(null); }} placeholder="Paste the full job description" />
+          <textarea value={jd} disabled={!!busy} onChange={e => { setJd(e.target.value); setA(null); setCv(null); setSavedId(null); }} placeholder="Paste the full job description" />
           <label>3. Access code (private beta)</label>
           <input type="password" value={code} disabled={!!busy} onChange={e => setCode(e.target.value)} />
           <button disabled={!!busy} onClick={() => call("analyze")}>Analyze my resume</button>
