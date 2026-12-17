@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { buildPdf, type CV } from "@/lib/pdf";
 import Editor from "./editor";
 import Scratch, { scratchInput, type Details } from "./scratch";
@@ -42,6 +42,20 @@ export default function Home() {
     } catch {}
   }, []);
 
+  const [billing, setBilling] = useState<{ enabled: boolean; codeRequired: boolean; credits?: number | null } | null>(null);
+  const [needCredits, setNeedCredits] = useState(false);
+  const refreshBilling = useCallback(async () => {
+    try {
+      const t = supabase ? (await supabase.auth.getSession()).data.session?.access_token : null;
+      const r = await fetch("/api/billing", { headers: t ? { authorization: `Bearer ${t}` } : {} });
+      if (r.ok) setBilling(await r.json());
+    } catch {}
+  }, []);
+  useEffect(() => {
+    refreshBilling();
+    window.addEventListener("focus", refreshBilling);
+    return () => window.removeEventListener("focus", refreshBilling);
+  }, [refreshBilling, loggedIn, cv]);
   async function saveEdits() {
     const cloud = await account.current?.save();
     if (cloud) return cloud;
@@ -82,7 +96,7 @@ export default function Home() {
       if (!file || !jd.trim()) return setError("Add your resume and the job description.");
       input = { file, jd };
     }
-    setError("");
+    setError(""); setNeedCredits(false);
     const headers: Record<string, string> = {};
     if (supabase) {
       const { data } = await supabase.auth.getSession();
@@ -96,6 +110,7 @@ export default function Home() {
       if (step === "generate") f.set("answers", JSON.stringify(a?.questions.map((q, i) => ({ question: q, answer: answers[i] || "" }))));
       const res = await fetch(`/api/${step}`, { method: "POST", headers, body: f });
       const data = await res.json().catch(() => ({ error: "The server took too long or failed. Please try again." }));
+      if (data.needCredits) setNeedCredits(true);
       if (!res.ok || data.error) throw new Error(data.error);
       if (step === "analyze") { setA(data); setAnswers([]); setCv(null); setSavedId(null); setEditing(false); } else { setCv(data); setSavedId(null); }
     } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); }
@@ -144,8 +159,10 @@ export default function Home() {
           {mode === "scratch" && <Scratch details={details} jd={scratchJd} disabled={!!busy}
             onDetails={d => { setDetails(d); setA(null); setCv(null); setSavedId(null); }}
             onJd={v => { setScratchJd(v); setA(null); setCv(null); setSavedId(null); }} />}
+          {billing?.codeRequired !== false && <>
           <label>{mode === "upload" ? "3. " : ""}Access code (private beta)</label>
           <input type="password" value={code} disabled={!!busy} onChange={e => setCode(e.target.value)} />
+          </>}
           <button disabled={!!busy} onClick={() => call("analyze")}>{mode === "scratch" ? "Continue" : "Analyze my resume"}</button>
         </div>
         </div>
@@ -185,6 +202,8 @@ export default function Home() {
 
         {busy && <p className="muted">{busy}</p>}
         {error && <p className="error">{error}</p>}
+        {needCredits && <a className="btn" href="/pricing" target="_blank" rel="noopener">Get more resumes</a>}
+        {billing?.enabled && loggedIn && typeof billing.credits === "number" && <p className="muted">{billing.credits} {billing.credits === 1 ? "resume" : "resumes"} left · <a className="link" href="/pricing" target="_blank" rel="noopener">Buy more</a></p>}
         <div ref={cvTop} />
         {cv && <>
           {cv.warnings?.length > 0 && <div className="card"><b>Check before sending</b><ul>{cv.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></div>}

@@ -11,7 +11,7 @@ export default function Terms() {
       <p>By using Negentropy (negentropy.vercel.app), you agree to these terms.</p>
 
       <h2>The service</h2>
-      <p>Negentropy uses AI to analyze resumes and draft resumes tailored to a job description. It is in beta, currently free, and may change, be limited or be unavailable at times. If we introduce paid plans, prices and refund terms will be shown before you pay.</p>
+      <p>Negentropy uses AI to analyze resumes and draft resumes tailored to a job description. It is in beta and may change, be limited or be unavailable at times. Prices are shown on the <a href="/pricing">Pricing</a> page and refunds are covered by the <a href="/refund">Refund Policy</a>.</p>
 
       <h2>Your responsibilities</h2>
       <ul>

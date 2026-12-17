@@ -15,6 +15,7 @@ export default function Privacy() {
         <li><b>Account details:</b> your email address. If you sign up with a password, it is stored in hashed form by our authentication provider. If you use Google sign-in, we receive basic profile information such as your name, email address and profile picture. We do not access your Gmail, Drive or contacts.</li>
         <li><b>What you submit:</b> your resume file or the details you type in, the job description and your answers to our questions. We use these to produce your analysis and resume, and do not save them in our database.</li>
         <li><b>Resumes you choose to save:</b> if you save a resume to your account, we store its text, which can include your name, contact details, links, education and work history.</li>
+        <li><b>Payments:</b> payments are processed by Razorpay. We store the order reference and the credits purchased. We do not receive your UPI PIN, card number or bank login.</li>
         <li><b>Technical data:</b> our hosting and infrastructure providers may log information such as IP address, browser type, request times and errors.</li>
       </ul>
 

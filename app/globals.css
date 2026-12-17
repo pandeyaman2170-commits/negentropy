@@ -68,3 +68,9 @@ main.wide { padding-top: 72px; }
 .legal h2 { font-size: 20px; margin: 32px 0 8px; }
 .legal li { margin-top: 8px; }
 .tabs button { flex: 1; }
+.foot { flex-wrap: wrap; }
+.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.plans .price { font-size: 40px; font-weight: 600; color: #7df9d1; }
+@media (max-width: 640px) { .plans { grid-template-columns: 1fr; } }
+a.link { color: #7df9d1; }
+.legal a.btn, a.btn { color: #04120e; margin-top: 12px; }
