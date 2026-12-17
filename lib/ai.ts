@@ -117,6 +117,6 @@ Rules:
 - A blank answer means unknown.
 - Lead bullets with action and result. Use the JD's terminology only where the candidate genuinely has the skill.
 - Order sections for the level: freshers lead with skills/projects/education, mid-level with experience.
-- No cliches (passionate, synergy, spearheaded, results-driven). Sound human. 1 page for freshers, max 2 for mid-level.
+- No cliches (passionate, synergy, spearheaded, results-driven). Sound human. Follow the page limit given with the request.
 ${GUARD}
 Shape: {"name":string,"headline":string,"contact":[string],"summary":string,"sections":[{"title":string,"items":[{"heading":string,"meta":string,"bullets":[string]}]}],"warnings":[string]}`;

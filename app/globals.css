@@ -39,3 +39,10 @@ button.ghost { background: transparent; color: #e8eaf0; border: 1px solid #2a304
   .noprint { display: none !important; }
   .cv { padding: 0; margin: 0; border-radius: 0; }
 }
+
+.seg { display: flex; gap: 8px; }
+.seg button { margin: 0; padding: 8px 16px; background: transparent; color: #e8eaf0; border: 1px solid #2a3040; }
+.seg button.on { background: #7df9d1; color: #04120e; border-color: #7df9d1; }
+.preview { width: 100%; height: 85vh; border: 0; border-radius: 8px; background: #fff; display: block; margin-bottom: 16px; }
+.btn { display: inline-block; background: #7df9d1; color: #04120e; border-radius: 999px; padding: 12px 24px; font-weight: 600; text-decoration: none; margin-right: 10px; }
+summary { cursor: pointer; font-weight: 600; }

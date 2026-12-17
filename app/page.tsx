@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { buildPdf, type CV } from "@/lib/pdf";
+import Editor from "./editor";
 
 type Analysis = { score: number; role: string; level: string; verdict: string; parameters: { name: string; score: number; reason: string }[]; problems: string[]; questions: string[] };
-type CV = { name: string; headline: string; contact: string[]; summary: string; sections: { title: string; items: { heading: string; meta: string; bullets: string[] }[] }[]; warnings: string[] };
 
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
@@ -14,11 +15,28 @@ export default function Home() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const [onePage, setOnePage] = useState(true);
+  const [pdf, setPdf] = useState<{ url: string; pages: number } | null>(null);
+  const [pdfError, setPdfError] = useState("");
   const cvTop = useRef<HTMLDivElement>(null);
   const showForm = !a || editing;
 
   useEffect(() => { if (a) window.scrollTo({ top: 0, behavior: "smooth" }); }, [a]);
-  useEffect(() => { if (cv) cvTop.current?.scrollIntoView({ behavior: "smooth" }); }, [cv]);
+  const hasCv = !!cv;
+  useEffect(() => { if (hasCv) cvTop.current?.scrollIntoView({ behavior: "smooth" }); }, [hasCv]);
+  useEffect(() => {
+    setPdf(null); setPdfError("");
+    if (!cv) return;
+    let stale = false, url = "";
+    const t = setTimeout(() => {
+      buildPdf(cv, onePage).then(({ bytes, pages }) => {
+        if (stale) return;
+        url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+        setPdf({ url, pages });
+      }).catch(e => { console.error(e); if (!stale) setPdfError("Could not create the PDF. Please try again."); });
+    }, 500);
+    return () => { stale = true; clearTimeout(t); if (url) URL.revokeObjectURL(url); };
+  }, [cv, onePage]);
 
   async function call(step: "analyze" | "generate") {
     if (!file || !jd.trim()) return setError("Add your resume and the job description.");
@@ -26,7 +44,7 @@ export default function Home() {
     setBusy(step === "analyze" ? "Reading your resume like a recruiter..." : "Writing your CV. This can take a minute...");
     try {
       const f = new FormData();
-      f.set("resume", file); f.set("jd", jd); f.set("code", code);
+      f.set("resume", file); f.set("pages", onePage ? "1" : "2"); f.set("jd", jd); f.set("code", code);
       if (step === "generate") f.set("answers", JSON.stringify(a?.questions.map((q, i) => ({ question: q, answer: answers[i] || "" }))));
       const res = await fetch(`/api/${step}`, { method: "POST", body: f });
       const data = await res.json().catch(() => ({ error: "The server took too long or failed. Please try again." }));
@@ -83,7 +101,12 @@ export default function Home() {
               <label>{q}</label>
               <textarea style={{ minHeight: 70 }} value={answers[i] || ""} disabled={!!busy} onChange={e => { const n = [...answers]; n[i] = e.target.value; setAnswers(n); }} />
             </div>)}
-            <button disabled={!!busy} onClick={() => call("generate")}>Build my CV</button>
+            <label>Resume length</label>
+            <div className="seg">
+              <button type="button" className={onePage ? "on" : ""} disabled={!!busy} onClick={() => setOnePage(true)}>1 page</button>
+              <button type="button" className={onePage ? "" : "on"} disabled={!!busy} onClick={() => setOnePage(false)}>Up to 2 pages</button>
+            </div>
+            <button disabled={!!busy} onClick={() => call("generate")}>Build my resume PDF</button>
           </div>
         </>}
 
@@ -92,25 +115,17 @@ export default function Home() {
         <div ref={cvTop} />
         {cv && <>
           {cv.warnings?.length > 0 && <div className="card"><b>Check before sending</b><ul>{cv.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></div>}
-          <p className="muted">Click any text in the CV to edit it.</p>
-          <button onClick={() => window.print()}>Download PDF</button>
+          <div className="card">
+            {pdfError ? <p className="error">{pdfError}</p> : !pdf ? <p className="muted">Creating your PDF...</p> : <>
+              {onePage && pdf.pages > 1 && <p className="error">This is too long for 1 page at a readable font size. Delete a few bullets below, or click Build again.</p>}
+              <iframe className="preview" src={pdf.url} title="Resume preview" />
+              <a className="btn" href={pdf.url} download={`${(cv.name || "resume").replace(/[^\p{L}\p{N}]+/gu, "-")}-resume.pdf`}>Download PDF</a>
+              <span className="muted"> {pdf.pages} {pdf.pages === 1 ? "page" : "pages"} · Latin Modern (LaTeX font)</span>
+            </>}
+          </div>
+          <Editor cv={cv} onChange={setCv} />
         </>}
       </div>
-
-      {cv && <div className="cv" contentEditable suppressContentEditableWarning>
-        <h2>{cv.name}</h2>
-        <div><b>{cv.headline}</b></div>
-        <div className="meta">{cv.contact?.join("  |  ")}</div>
-        {cv.summary && <p>{cv.summary}</p>}
-        {cv.sections?.map((s, i) => <section key={i}>
-          <h3>{s.title}</h3>
-          {s.items?.map((it, j) => <div className="item" key={j}>
-            {it.heading && <b>{it.heading}</b>}
-            {it.meta && <div className="meta">{it.meta}</div>}
-            {it.bullets?.length > 0 && <ul>{it.bullets.map((b, k) => <li key={k}>{b}</li>)}</ul>}
-          </div>)}
-        </section>)}
-      </div>}
     </main>
   );
 }

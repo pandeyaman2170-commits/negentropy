@@ -22,10 +22,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ step: s
     if (jd.length > 30000) throw new UserError("The job description is too long.");
     const answers = String(form.get("answers") || "[]").slice(0, 30000);
 
+    const length = form.get("pages") === "1"
+      ? "The CV MUST fit on ONE A4 page: at most about 450 words. Keep only what matters most for this job."
+      : "The CV may use up to TWO A4 pages (about 900 words). Do not pad it.";
     const content = [
       await resumeBlock(file),
       { type: "text", text: `<job_description>\n${jd}\n</job_description>` },
-      ...(step === "generate" ? [{ type: "text", text: `<candidate_answers>\n${answers}\n</candidate_answers>` }] : []),
+      ...(step === "generate" ? [{ type: "text", text: `<candidate_answers>\n${answers}\n</candidate_answers>` }, { type: "text", text: length }] : []),
     ];
     return NextResponse.json(await askJson(step === "analyze" ? ANALYZE : GENERATE, content));
   } catch (e) {
