@@ -6,7 +6,7 @@ export default function Editor({ cv, onChange, onSave }: { cv: CV; onChange: (cv
   const [busy, setBusy] = useState(false);
   const edit = (fn: (c: CV) => void) => { const c = structuredClone(cv); fn(c); onChange(c); };
   return (
-    <details className="card">
+    <details className="card editor">
       <summary>Edit text (the PDF updates as you type)</summary>
       <label>Name</label>
       <input value={cv.name || ""} onChange={e => edit(c => { c.name = e.target.value; })} />
@@ -28,7 +28,7 @@ export default function Editor({ cv, onChange, onSave }: { cv: CV; onChange: (cv
           <textarea value={(it.bullets || []).join("\n")} onChange={e => edit(c => { c.sections[i].items[j].bullets = e.target.value.split("\n"); })} />
         </div>)}
       </div>)}
-      <div>
+      <div className="row mt">
         <button disabled={busy} onClick={async () => { setBusy(true); setMsg({ text: await onSave(), for: cv }); setBusy(false); }}>Save changes</button>
         {msg?.for === cv && <p className="muted" role="status">{msg.text}</p>}
       </div>

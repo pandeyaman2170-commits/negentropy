@@ -1,10 +1,11 @@
+import Link from "next/link";
 export const metadata = { title: "Refund Policy | Negentropy" };
 const email = "ap1444752@gmail.com";
 
 export default function Refund() {
   return (
     <main className="legal">
-      <a href="/">← Negentropy</a>
+      <Link href="/">← Negentropy</Link>
       <h1>Refund and Cancellation Policy</h1>
       <p className="muted">Last updated: 17 December 2026</p>
       <ul>

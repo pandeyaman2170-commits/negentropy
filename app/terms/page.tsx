@@ -1,3 +1,4 @@
+import Link from "next/link";
 export const metadata = { title: "Terms of Service | Negentropy" };
 
 const email = "ap1444752@gmail.com";
@@ -5,13 +6,13 @@ const email = "ap1444752@gmail.com";
 export default function Terms() {
   return (
     <main className="legal">
-      <a href="/">← Negentropy</a>
+      <Link href="/">← Negentropy</Link>
       <h1>Terms of Service</h1>
       <p className="muted">Last updated: 17 December 2026</p>
       <p>By using Negentropy (negentropy.vercel.app), you agree to these terms.</p>
 
       <h2>The service</h2>
-      <p>Negentropy uses AI to analyze resumes and draft resumes tailored to a job description. It is in beta and may change, be limited or be unavailable at times. Prices are shown on the <a href="/pricing">Pricing</a> page and refunds are covered by the <a href="/refund">Refund Policy</a>.</p>
+      <p>Negentropy uses AI to analyze resumes and draft resumes tailored to a job description. It is in beta and may change, be limited or be unavailable at times. Prices are shown on the <Link href="/pricing">Pricing</Link> page and refunds are covered by the <Link href="/refund">Refund Policy</Link>.</p>
 
       <h2>Your responsibilities</h2>
       <ul>
@@ -22,7 +23,7 @@ export default function Terms() {
       </ul>
 
       <h2>Your content</h2>
-      <p>You keep ownership of what you upload and of your resumes. You allow us and our service providers to process that content as needed to provide the service, as described in the <a href="/privacy">Privacy Policy</a>.</p>
+      <p>You keep ownership of what you upload and of your resumes. You allow us and our service providers to process that content as needed to provide the service, as described in the <Link href="/privacy">Privacy Policy</Link>.</p>
 
       <h2>No guarantee of results</h2>
       <p>Scores are estimates. We do not guarantee that a resume will pass any applicant tracking system, or lead to an interview or a job. Negentropy is not affiliated with any employer whose job description you use.</p>

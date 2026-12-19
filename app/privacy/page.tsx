@@ -1,3 +1,4 @@
+import Link from "next/link";
 export const metadata = { title: "Privacy Policy | Negentropy" };
 
 const email = "ap1444752@gmail.com";
@@ -5,7 +6,7 @@ const email = "ap1444752@gmail.com";
 export default function Privacy() {
   return (
     <main className="legal">
-      <a href="/">← Negentropy</a>
+      <Link href="/">← Negentropy</Link>
       <h1>Privacy Policy</h1>
       <p className="muted">Last updated: 17 December 2026</p>
       <p>Negentropy (negentropy.vercel.app) analyzes your resume against a job description and helps you create a tailored resume. This page explains what we do with your information. The service is currently in beta.</p>
