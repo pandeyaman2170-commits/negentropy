@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Shell>{children}</Shell>
         <footer className="foot noprint">
           <div className="foot-in">
-            <Link href="/pricing">Pricing</Link><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link><Link href="/refund">Refunds</Link><Link href="/contact">Contact</Link>
+            <Link href="/pricing">Pricing</Link><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link><Link href="/refund">Money-back guarantee</Link><Link href="/contact">Contact</Link>
           </div>
         </footer>
       </body>

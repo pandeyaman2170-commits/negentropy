@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { auth } from "@/lib/auth-bus";
 import { cachedStatus, rememberStatus, type Status } from "@/lib/billing-client";
 import { PACKS, type PackId } from "@/lib/packs";
+import Shield from "../shield";
 
 type RazorpayCtor = new (o: Record<string, unknown>) => { open: () => void; on: (event: string, cb: (e: { error?: { description?: string } }) => void) => void };
 
@@ -27,8 +28,11 @@ async function token() {
 export default function Pricing() {
   const [status, setStatus] = useState<Status | null>(() => cachedStatus());
   const [msg, setMsg] = useState("");
-  const [result, setResult] = useState<{ kind: "success" | "failed" | "cancelled" | "pending"; text: string } | null>(null);
+  const [result, setResult] = useState<{ kind: "success" | "failed" | "cancelled" | "pending" | "refund"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [refunding, setRefunding] = useState(false);
+  const [refundErr, setRefundErr] = useState("");
 
   const refresh = useCallback(async () => {
     const t = await token();
@@ -51,7 +55,7 @@ export default function Pricing() {
         if (out.status === "credited") {
           await refresh();
           window.dispatchEvent(new Event("credits-changed"));
-          return setResult({ kind: "success", text: "Your resumes have been added to your account." });
+          return setResult({ kind: "success", text: "Your resumes have been added to your account. You're covered by our 7-day money-back guarantee." });
         }
         if (v.status === 400) return setResult({ kind: "failed", text: "We couldn't verify this payment. If money was deducted, contact us and we'll sort it out." });
       } catch {}
@@ -96,13 +100,37 @@ export default function Pricing() {
     }
   }
 
+  async function refund(ref: string, amount: string) {
+    setRefunding(true); setRefundErr("");
+    const t = await token();
+    try {
+      const r = await fetch("/api/billing/refund", { method: "POST", headers: { authorization: `Bearer ${t}`, "content-type": "application/json" }, body: JSON.stringify({ ref }) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) { setRefundErr(out.error || "We couldn't start the refund. Nothing was changed. Try again in a minute."); setRefunding(false); return; }
+      setConfirming(null); setRefunding(false); setResult({ kind: "refund", text: `${amount} is on its way back to your original payment method. Banks usually take 5 to 7 working days to show it.` });
+      window.scrollTo({ top: 0 });
+      await refresh();
+      window.dispatchEvent(new Event("credits-changed"));
+    } catch {
+      setRefunding(false); setRefundErr("We couldn't reach the server. Nothing was changed. Check your connection and try again.");
+    }
+  }
+
   const credits = status?.credits;
-  const titles = { success: "Payment successful", failed: "Payment failed", cancelled: "Payment cancelled", pending: "Confirming payment" };
+  const titles = { success: "Payment successful", failed: "Payment failed", cancelled: "Payment cancelled", pending: "Confirming payment", refund: "Refund started" };
+  const day = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
   return (
     <main className="page pricing">
       <h1>Pricing</h1>
       <p className="lede">Your first resume is free. Pay only if you want more. One-time payment, credits don&apos;t renew or auto-charge.</p>
+      <div className="guarantee">
+        <span className="shieldicon"><Shield size={26} /></span>
+        <div>
+          <b>7-day money-back guarantee</b>
+          <p>Buy a pack and try it. If it isn&apos;t right for you, get every rupee back within 7 days. One click on this page, no questions asked.</p>
+        </div>
+      </div>
       {result && <div className={`notice result-box ${result.kind}`} role="status">
         <b>{titles[result.kind]}</b>
         <p>{result.text}</p>
@@ -121,16 +149,39 @@ export default function Pricing() {
           <button className={`wide${id === "hunt" ? "" : " ghost"}`} disabled={busy || status?.payments === false} onClick={() => buy(id)}>
             {status && !status.payments ? "Coming soon" : typeof credits === "number" && credits > 0 ? `Add ${PACKS[id].credits} ${PACKS[id].credits === 1 ? "resume" : "resumes"}` : "Pay with UPI or net banking"}
           </button>
+          <div className="assure"><Shield size={15} />Full refund within 7 days</div>
         </div>)}
       </div>
       {msg && <p className="error" role="alert">{msg}</p>}
-      <p className="muted small">Payments are processed securely by Razorpay. We never see your UPI PIN or bank details. <Link className="link" href="/refund">Refund policy</Link></p>
+      <p className="muted small">Payments are processed securely by Razorpay. We never see your UPI PIN or bank details. <Link className="link" href="/refund">Money-back guarantee and refund policy</Link></p>
       {!!status?.history?.length && <>
         <h2 className="sub">Your purchases</h2>
-        {status.history.map(h => <div className="saved" key={h.created_at}>
-          <span>{PACKS[h.pack as PackId]?.name ?? h.pack}, {h.credits} {h.credits === 1 ? "resume" : "resumes"}</span>
-          <span className="muted">{new Date(h.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
-        </div>)}
+        {status.history.map(h => {
+          const pk = PACKS[h.pack as PackId];
+          const amount = pk ? `₹${pk.amount / 100}` : "this payment";
+          const n = `${h.credits} ${h.credits === 1 ? "resume" : "resumes"}`;
+          return <div className="purchase" key={h.ref}>
+            <div className="saved">
+              <div className="pinfo">
+                <span>{pk?.name ?? h.pack}, {n}</span>
+                <span className="muted small">{new Date(h.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+              </div>
+              {h.refunded ? <span className="tag">Refunded</span>
+                : h.refundable ? <div className="rf">
+                  <button className="ghost sm" disabled={refunding} onClick={() => { setConfirming(confirming === h.ref ? null : h.ref); setRefundErr(""); }}>Get a refund</button>
+                  <small className="muted">Until {day(h.refund_by)}</small>
+                </div> : null}
+            </div>
+            {confirming === h.ref && <div className="confirm" role="group" aria-label="Confirm refund">
+              <p><b>Refund {amount} to your original payment method?</b> The {n} from this purchase will be removed from your account. PDFs you have already downloaded are yours to keep.</p>
+              {refundErr && <p className="error" role="alert">{refundErr}</p>}
+              <div className="row">
+                <button disabled={refunding} onClick={() => refund(h.ref, amount)}>{refunding ? "Refunding..." : `Yes, refund ${amount}`}</button>
+                <button className="ghost" disabled={refunding} onClick={() => setConfirming(null)}>Keep my resumes</button>
+              </div>
+            </div>}
+          </div>;
+        })}
       </>}
     </main>
   );

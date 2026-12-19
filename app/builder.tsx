@@ -1,4 +1,5 @@
 "use client";
+import Shield from "./shield";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { CV } from "@/lib/pdf";
@@ -202,6 +203,7 @@ export default function Builder() {
             <li><Icon d="M5 12.5l4.5 4.5L19 7.5" /><span><b>Fix gaps one at a time.</b> Accept a suggested line, or say it in your own words.</span></li>
             <li><Icon d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" /><span><b>A PDF set in LaTeX type.</b> Clean for applicant tracking systems, one page if you want it.</span></li>
           </ul>
+          <div className="guarantee mini"><span className="shieldicon"><Shield size={22} /></span><div><b>Money-back guarantee</b><p>Buy a pack. If it isn&apos;t right, get a full refund within 7 days. No questions asked.</p></div></div>
         </div>
 
         <div className="card formcard">
@@ -224,6 +226,7 @@ export default function Builder() {
           </>}
           <button className="wide" disabled={!!busy} onClick={() => call("analyze")}>{busy && !a ? "Reading your resume..." : mode === "scratch" ? "Continue" : "Analyze my resume"}</button>
           <p className="freeline"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Your first resume is free</p>
+          <p className="freeline guar"><Shield size={16} />7-day money-back guarantee on every pack</p>
         </div>
       </section>
 
