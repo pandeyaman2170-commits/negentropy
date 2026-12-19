@@ -4,9 +4,10 @@ import { buildPdf, type CV } from "@/lib/pdf";
 import Editor from "./editor";
 import Scratch, { scratchInput, type Details } from "./scratch";
 import Account, { type AccountHandle } from "./account";
+import Gaps, { type Decision, type Gap } from "./gaps";
 import { supabase } from "@/lib/supabase";
 
-type Analysis = { score: number; role: string; level: string; verdict: string; parameters: { name: string; score: number; reason: string }[]; problems: string[]; questions: string[] };
+type Analysis = { score: number; role: string; level: string; verdict: string; parameters: { name: string; score: number; reason: string }[]; problems: string[]; gaps: Gap[] };
 
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
@@ -17,7 +18,8 @@ export default function Home() {
   const reset = () => { setA(null); setCv(null); setSavedId(null); setError(""); };
   const [code, setCode] = useState("");
   const [a, setA] = useState<Analysis | null>(null);
-  const [answers, setAnswers] = useState<string[]>([]);
+  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [run, setRun] = useState(0);
   const [cv, setCv] = useState<CV | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -86,6 +88,31 @@ export default function Home() {
     return () => { stale = true; clearTimeout(t); if (url) URL.revokeObjectURL(url); };
   }, [cv, onePage]);
 
+  // What the person approved, in the shape the writer expects.
+  function answersFor() {
+    const approved: { topic: string; replaces: string; line: string }[] = [], notes: { topic: string; text: string }[] = [];
+    for (const g of a?.gaps ?? []) {
+      const d = decisions[g.id];
+      if (d?.status !== "accepted" || !d.line) continue;
+      if (d.raw) notes.push({ topic: g.skill, text: d.line });
+      else approved.push({ topic: g.skill, replaces: g.current, line: d.line });
+    }
+    return { approved, notes };
+  }
+
+  async function refine(gap: Gap, note: string) {
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (supabase) {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) { account.current?.ask(); throw new Error("Please log in to continue."); }
+      headers.authorization = `Bearer ${data.session.access_token}`;
+    }
+    const res = await fetch("/api/refine", { method: "POST", headers, body: JSON.stringify({ skill: gap.skill, why: gap.why, current: gap.current, note, code }) });
+    const out = await res.json().catch(() => ({ error: "The server took too long. Please try again." }));
+    if (!res.ok || out.error) throw new Error(out.error || "Something went wrong.");
+    return String(out.line || "");
+  }
+
   async function call(step: "analyze" | "generate") {
     let input: { file: File; jd: string };
     if (mode === "scratch") {
@@ -107,12 +134,12 @@ export default function Home() {
     try {
       const f = new FormData();
       f.set("resume", input.file); f.set("pages", onePage ? "1" : "2"); f.set("jd", input.jd); f.set("code", code);
-      if (step === "generate") f.set("answers", JSON.stringify(a?.questions.map((q, i) => ({ question: q, answer: answers[i] || "" }))));
+      if (step === "generate") f.set("answers", JSON.stringify(answersFor()));
       const res = await fetch(`/api/${step}`, { method: "POST", headers, body: f });
       const data = await res.json().catch(() => ({ error: "The server took too long or failed. Please try again." }));
       if (data.needCredits) setNeedCredits(true);
       if (!res.ok || data.error) throw new Error(data.error);
-      if (step === "analyze") { setA(data); setAnswers([]); setCv(null); setSavedId(null); setEditing(false); } else { setCv(data); setSavedId(null); }
+      if (step === "analyze") { setA(data); setDecisions({}); setRun(r => r + 1); setCv(null); setSavedId(null); setEditing(false); } else { setCv(data); setSavedId(null); }
     } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); }
     setBusy("");
   }
@@ -184,20 +211,9 @@ export default function Home() {
             </div>)}
             </div>
           </div>}
-          <div className="card">
-            <h3>Help us make it stronger</h3>
-            <p className="muted">Answer what you can and skip the rest. We never invent facts.</p>
-            {a.questions?.map((q, i) => <div key={q}>
-              <label>{q}</label>
-              <textarea style={{ minHeight: 70 }} value={answers[i] || ""} disabled={!!busy} onChange={e => { const n = [...answers]; n[i] = e.target.value; setAnswers(n); }} />
-            </div>)}
-            <label>Resume length</label>
-            <div className="seg">
-              <button type="button" className={onePage ? "on" : ""} disabled={!!busy} onClick={() => setOnePage(true)}>1 page</button>
-              <button type="button" className={onePage ? "" : "on"} disabled={!!busy} onClick={() => setOnePage(false)}>Up to 2 pages</button>
-            </div>
-            <button disabled={!!busy} onClick={() => call("generate")}>Build my resume PDF</button>
-          </div>
+          <Gaps key={run} gaps={a.gaps ?? []} decisions={decisions} busy={!!busy} onePage={onePage}
+            onDecide={(id, d) => setDecisions(x => ({ ...x, [id]: d }))} onOnePage={setOnePage}
+            onBuild={() => call("generate")} refine={refine} />
         </>}
 
         {busy && <p className="muted">{busy}</p>}

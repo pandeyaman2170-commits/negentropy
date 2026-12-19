@@ -1,26 +1,31 @@
 import { NextResponse } from "next/server";
-import { timingSafeEqual, createHash } from "crypto";
+import { codeMatches, loggedIn } from "@/lib/guard";
 import { extractLinks, fillContactLinks } from "@/lib/links";
 import { billingOn, returnCredit, useAnalysis, useCredit, userId } from "@/lib/billing";
 import { ANALYZE, GENERATE, UserError, askJson, resumeBlock } from "@/lib/ai";
 
 export const maxDuration = 180;
 
-// When Supabase is configured, only logged-in users may spend AI quota.
-async function loggedIn(req: Request) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return true;
-  const auth = req.headers.get("authorization");
-  if (!auth?.startsWith("Bearer ")) return false;
-  const res = await fetch(`${url.replace(/\/+$/, "")}/auth/v1/user`, {
-    headers: { apikey: key, authorization: auth }, cache: "no-store", signal: AbortSignal.timeout(10_000),
-  });
-  if (res.ok) return true;
-  if (res.status === 401 || res.status === 403) return false;
-  throw new Error(`Supabase auth check failed: ${res.status}`);
-}
+type Gap = { id: string; skill: string; why: string; type: "improve" | "ask"; current: string; suggestion: string; prompt: string };
 
-const hash = (s: string) => createHash("sha256").update(s).digest();
+// Whatever the AI returned, hand the page clean gaps it can show safely.
+function cleanGaps(r: Record<string, unknown>): Gap[] {
+  const str = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  const raw = Array.isArray(r.gaps) ? r.gaps : Array.isArray(r.questions) ? (r.questions as unknown[]).map(q => ({ type: "ask", skill: "More detail", prompt: q })) : [];
+  const out: Gap[] = [];
+  for (const g of raw as Record<string, unknown>[]) {
+    if (!g || typeof g !== "object") continue;
+    const type = g.type === "improve" && str(g.suggestion, 1) && !/\[[^\]]*\]/.test(str(g.suggestion, 600)) ? "improve" : "ask";
+    const gap = { id: `g${out.length + 1}`, skill: str(g.skill, 60) || "Improvement", why: str(g.why, 240), type, current: type === "improve" ? str(g.current, 300) : "", suggestion: type === "improve" ? str(g.suggestion, 600) : "", prompt: str(g.prompt, 500) } as Gap;
+    if (type === "ask" && !gap.prompt) {
+      if (!str(g.skill, 1)) continue; // nothing usable to ask about
+      gap.prompt = `Tell us about ${gap.skill.toLowerCase()}: what did you do, and what came of it?`;
+    }
+    out.push(gap);
+    if (out.length === 8) break;
+  }
+  return out;
+}
 
 export async function POST(req: Request, { params }: { params: Promise<{ step: string }> }) {
   const { step } = await params;
@@ -31,7 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ step: s
     const form = await req.formData();
     const code = process.env.ACCESS_CODE;
     if (!code && !billingOn()) throw new UserError("ACCESS_CODE is not set on the server.");
-    if (code && !timingSafeEqual(hash(code), hash(String(form.get("code") || ""))))
+    if (code && !codeMatches(code, String(form.get("code") || "")))
       return NextResponse.json({ error: "Wrong access code." }, { status: 401 });
 
     const file = form.get("resume");
@@ -61,6 +66,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ step: s
     }
     const result = await askJson(step === "analyze" ? ANALYZE : GENERATE, content);
     if (step === "generate") result.contact = fillContactLinks(result.contact, links);
+    else { result.gaps = cleanGaps(result); delete result.questions; }
     return NextResponse.json(result);
   } catch (e) {
     if (charged) await returnCredit(charged).catch(err => console.error("Could not return credit", charged, err));

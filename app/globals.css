@@ -125,3 +125,24 @@ main h1 { margin-top: 0; }
   .nav a.chip { padding: 4px 9px; font-size: 12px; }
   .account .actions { left: 20px; right: 20px; }
 }
+
+/* Gap-by-gap improvements */
+.gaphead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.gaphead h3 { margin: 0; }
+.small { font-size: 12px; }
+.dots { display: flex; gap: 6px; margin: 12px 0 4px; }
+.dots i { flex: 1; height: 4px; border-radius: 4px; background: #20242f; }
+.dots i.yes { background: #7df9d1; }
+.dots i.no { background: #4a5163; }
+.dots i.cur { outline: 1px solid #7df9d1; outline-offset: 2px; }
+.gapcard .why { margin: 4px 0 12px; font-size: 18px; line-height: 1.4; }
+.gapcard .now { background: #0b0d12; border: 1px solid #20242f; border-radius: 10px; padding: 12px; color: #939aab; margin-top: 8px; }
+.gapcard .suggest { background: #0f1f1b; border: 1px solid #1f5a4a; border-radius: 10px; padding: 12px; margin-top: 8px; }
+.gapcard .suggest .small { color: #7df9d1; }
+.gapcard .saved-note { background: #14161e; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #939aab; }
+.gaps .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.gaps .row button { margin: 0; padding: 10px 20px; }
+.gaps .row.nav2 { margin-top: 24px; padding-top: 12px; border-top: 1px solid #20242f; }
+.gaps .row.nav2 button { padding: 6px 14px; font-size: 13px; }
+.gaps > button { margin-top: 20px; }
+.gaps .saved > span { min-width: 0; }
