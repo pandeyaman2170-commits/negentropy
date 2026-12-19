@@ -75,8 +75,10 @@ export default function Builder() {
     try {
       const t = supabase ? (await supabase.auth.getSession()).data.session?.access_token : null;
       const r = await fetch("/api/billing?lite=1", { headers: t ? { authorization: `Bearer ${t}` } : {} });
-      if (r.ok) setBilling(rememberStatus(await r.json()));
+      if (r.ok) return setBilling(rememberStatus(await r.json()));
     } catch {}
+    // Couldn't ask the server: show the code box, so a site that needs it still works.
+    setBilling(b => b ?? { enabled: false, payments: false, codeRequired: true });
   }, []);
   useEffect(() => {
     refreshBilling();
@@ -220,7 +222,7 @@ export default function Builder() {
           {mode === "scratch" && <Scratch details={details} jd={scratchJd} disabled={!!busy}
             onDetails={d => { setDetails(d); stale(); }}
             onJd={v => { setScratchJd(v); stale(); }} />}
-          {billing?.codeRequired !== false && <>
+          {billing?.codeRequired === true && <>
             <label>Access code (private beta)</label>
             <input type="password" value={code} disabled={!!busy} onChange={e => setCode(e.target.value)} />
           </>}
