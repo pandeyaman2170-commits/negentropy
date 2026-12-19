@@ -13,6 +13,8 @@ type Props = {
 };
 
 const placeholder = /\[[^\]]*\]/;
+// "I don't know Kafka" is a fine answer. It means skip, not "try again".
+const noExperience = /^\s*(i\s+)?(do\s*n['’]?t|dont|do not|did\s*n['’]?t|have\s*n['’]?t|haven['’]?t|never)\b|^\s*(no|none|nope|nothing|n\/?a|na|not really)\b|no experience|not (yet|used|worked)|have not|i have no/i;
 
 function Card({ gap, saved, busy, onDecide, refine, onBack, onBuild, added }: {
   gap: Gap; saved?: Decision; busy: boolean; added: number;
@@ -24,13 +26,16 @@ function Card({ gap, saved, busy, onDecide, refine, onBack, onBuild, added }: {
   const [working, setWorking] = useState(false);
   const [err, setErr] = useState("");
   const [rawOk, setRawOk] = useState(false);
+  const [empty, setEmpty] = useState(false);
   const stop = busy || working;
 
   async function done() {
-    setErr(""); setRawOk(false); setWorking(true);
+    setErr(""); setRawOk(false);
+    if (noExperience.test(note) && note.trim().length < 80) return onDecide({ status: "skipped" });
+    setWorking(true);
     try {
       const out = await refine(note);
-      if (!out) setErr("We couldn't find a usable fact in that. Add a little more detail, such as what you did and what came of it.");
+      if (!out) { setEmpty(true); setErr("There's nothing we can add from that. If you haven't done this, that's fine. Skip it, and we won't claim it."); }
       else { setLine(out); setMode("review"); }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Something went wrong.");
@@ -58,14 +63,14 @@ function Card({ gap, saved, busy, onDecide, refine, onBack, onBuild, added }: {
     {mode === "own" && <>
       {gap.type === "ask" && <p><b>{gap.prompt}</b></p>}
       {gap.type === "improve" && <p className="muted small">Tell us in your own words. Rough notes are fine, we&apos;ll word it properly.</p>}
-      <textarea style={{ minHeight: 80 }} autoFocus maxLength={800} value={note} disabled={stop} onChange={e => setNote(e.target.value)}
+      <textarea style={{ minHeight: 80 }} autoFocus maxLength={800} value={note} disabled={stop} onChange={e => { setNote(e.target.value); setEmpty(false); }}
         placeholder={gap.type === "ask" ? "A line or two, with a number if you have one" : "What you did and what came of it"} />
       {err && <p className="error">{err}</p>}
       <div className="row">
-        <button disabled={stop || !note.trim()} onClick={done}>{working ? "Working..." : "Done"}</button>
+        <button className={empty ? "ghost" : ""} disabled={stop || !note.trim()} onClick={done}>{working ? "Working..." : "Done"}</button>
         {rawOk && <button className="ghost" disabled={stop} onClick={() => onDecide({ status: "accepted", line: note.trim(), own: true, raw: true })}>Use my words as written</button>}
         {gap.type === "improve" && <button className="ghost" disabled={stop} onClick={() => { setMode("choose"); setErr(""); }}>Back</button>}
-        <button className="ghost" disabled={stop} onClick={() => onDecide({ status: "skipped" })}>{gap.type === "ask" ? "I don't have this" : "Skip"}</button>
+        <button className={empty ? "" : "ghost"} disabled={stop} onClick={() => onDecide({ status: "skipped" })}>{gap.type === "ask" ? "I don't have this" : "Skip"}</button>
       </div>
     </>}
 

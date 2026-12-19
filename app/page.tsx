@@ -22,6 +22,12 @@ export default function Home() {
   const [run, setRun] = useState(0);
   const [cv, setCv] = useState<CV | null>(null);
   const [busy, setBusy] = useState("");
+  const [secs, setSecs] = useState(0);
+  useEffect(() => {
+    if (!busy) return setSecs(0);
+    const t = setInterval(() => setSecs(s => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [busy]);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [onePage, setOnePage] = useState(true);
@@ -216,7 +222,7 @@ export default function Home() {
             onBuild={() => call("generate")} refine={refine} />
         </>}
 
-        {busy && <p className="muted">{busy}</p>}
+        {busy && <p className="muted">{busy}{secs >= 3 ? ` ${secs}s` : ""}</p>}
         {error && <p className="error">{error}</p>}
         {needCredits && <a className="btn" href="/pricing" target="_blank" rel="noopener">Get more resumes</a>}
         {billing?.enabled && loggedIn && billing.credits === 0 && !needCredits && !cv && <p className="muted">You have no resumes left. <a className="link" href="/pricing" target="_blank" rel="noopener">See plans</a></p>}

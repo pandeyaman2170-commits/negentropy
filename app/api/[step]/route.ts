@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { codeMatches, loggedIn } from "@/lib/guard";
+import { focusJobDescription } from "@/lib/jd";
 import { extractLinks, fillContactLinks } from "@/lib/links";
 import { billingOn, returnCredit, useAnalysis, useCredit, userId } from "@/lib/billing";
 import { ANALYZE, GENERATE, UserError, askJson, resumeBlock } from "@/lib/ai";
@@ -40,9 +41,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ step: s
       return NextResponse.json({ error: "Wrong access code." }, { status: 401 });
 
     const file = form.get("resume");
-    const jd = String(form.get("jd") || "").trim();
-    if (!(file instanceof File) || !jd) throw new UserError("Add your resume and the job description.");
-    if (jd.length > 300_000) throw new UserError("The job description is too long.");
+    const fullJd = String(form.get("jd") || "").trim();
+    // A whole pasted careers page can be huge. Only the job part is needed, and less input means a faster answer.
+    const jd = focusJobDescription(fullJd, 14_000);
+    if (!(file instanceof File) || !fullJd) throw new UserError("Add your resume and the job description.");
+    if (fullJd.length > 300_000) throw new UserError("The job description is too long.");
     const answers = String(form.get("answers") || "[]").slice(0, 30000);
 
     const length = form.get("pages") === "1"
@@ -64,7 +67,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ step: s
         charged = uid;
       }
     }
-    const result = await askJson(step === "analyze" ? ANALYZE : GENERATE, content);
+    const result = await askJson(step === "analyze" ? ANALYZE : GENERATE, content, step === "generate" ? { think: "low" } : {});
     if (step === "generate") result.contact = fillContactLinks(result.contact, links);
     else { result.gaps = cleanGaps(result); delete result.questions; }
     return NextResponse.json(result);

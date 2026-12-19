@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     const note = cap(b?.note, 800);
     if (!note) throw new UserError("Type a few words first.");
     const data = { skill: cap(b?.skill, 80), why: cap(b?.why, 240), existing_text: cap(b?.current, 300), candidate_note: note };
-    const out = await askJson(REFINE, [{ type: "text", text: `<data>\n${JSON.stringify(data)}\n</data>` }], true);
+    const out = await askJson(REFINE, [{ type: "text", text: `<data>\n${JSON.stringify(data)}\n</data>` }], { fast: true, think: "minimal" });
     const line = typeof out.line === "string" ? out.line.trim().slice(0, 400) : "";
     return NextResponse.json({ line });
   } catch (e) {

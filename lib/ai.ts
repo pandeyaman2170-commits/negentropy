@@ -42,7 +42,9 @@ async function callClaude(system: string, content: Block[]): Promise<string> {
   return (data.content || []).filter((b: Block) => b.type === "text").map((b: Block) => b.text).join("");
 }
 
-async function callGemini(system: string, content: Block[], fast = false): Promise<string> {
+export type Opts = { fast?: boolean; think?: "minimal" | "low" };
+
+async function callGemini(system: string, content: Block[], { fast = false, think }: Opts = {}): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new UserError("GEMINI_API_KEY is not set on the server.");
   const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
@@ -57,6 +59,7 @@ async function callGemini(system: string, content: Block[], fast = false): Promi
   // Leave time for the Groq backup inside the 180s function limit.
   const deadline = Date.now() + (fast ? 30_000 : process.env.GROQ_API_KEY ? 110_000 : 170_000);
   let res: Response | undefined;
+  let thinking = think; // dropped for good if a model rejects it, so a wrong setting can never break the app
   for (let i = 0; i < models.length; i++) {
     const left = deadline - Date.now();
     if (left < 5_000) break;
@@ -68,7 +71,7 @@ async function callGemini(system: string, content: Block[], fast = false): Promi
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: "user", parts }],
-      generationConfig: { responseMimeType: "application/json" },
+      generationConfig: { responseMimeType: "application/json", ...(thinking ? { thinkingConfig: { thinkingLevel: thinking } } : {}) },
     }),
   });
     } catch (e) {
@@ -76,6 +79,7 @@ async function callGemini(system: string, content: Block[], fast = false): Promi
       res = undefined;
       continue;
     }
+    if (res.status === 400 && thinking) { console.error("Gemini rejected thinkingConfig, retrying without"); thinking = undefined; i--; continue; }
     if (![429, 500, 502, 503, 504].includes(res.status)) break;
     console.error("Gemini busy", models[i], res.status);
     if (i < models.length - 1) await new Promise(r => setTimeout(r, 1500));
@@ -176,14 +180,14 @@ function parseJson(text: string) {
   catch { throw new UserError("The AI returned an unreadable answer. Please try again."); }
 }
 
-export async function askJson(system: string, content: Block[], fast = false) {
+export async function askJson(system: string, content: Block[], opts: Opts = {}) {
   // AI_PROVIDER=claude or gemini. If unset, Gemini is used when its key exists.
   const provider = process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY ? "gemini" : "claude");
   if (provider !== "claude" && provider !== "gemini") throw new UserError("AI_PROVIDER must be claude or gemini.");
   const groq = !!process.env.GROQ_API_KEY;
   if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY && !groq) throw new UserError("No AI key is set. Add GEMINI_API_KEY or ANTHROPIC_API_KEY on the server.");
   try {
-    return parseJson(await (provider === "gemini" ? callGemini(system, content, fast) : callClaude(system, content)));
+    return parseJson(await (provider === "gemini" ? callGemini(system, content, opts) : callClaude(system, content)));
   } catch (e) {
     if (!groq) throw e;
     console.error("Primary AI failed, using Groq:", e);
