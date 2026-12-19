@@ -47,6 +47,7 @@ export function friendly(message: string): string {
   if (/invalid login credentials/i.test(message)) return "Email or password is incorrect.";
   if (/not confirmed/i.test(message)) return "Confirm your email first. Open the link we sent when you signed up.";
   if (/already registered|already exists/i.test(message)) return "An account with this email already exists. Log in instead.";
+  if (/error sending|sending (confirmation|recovery|magic|email)|smtp|unexpected_failure/i.test(message)) return "We couldn't send the email just now. Please try again in a few minutes, or continue with Google.";
   if (/rate limit|too many|security purposes/i.test(message)) return "Too many attempts. Wait a few minutes and try again, or continue with Google.";
   if (/same password|different from the old/i.test(message)) return "Choose a password you haven't used before.";
   return message;
