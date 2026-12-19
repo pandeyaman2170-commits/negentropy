@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
@@ -209,7 +210,7 @@ export default function AuthBar() {
         </div>)}
       </div>}
 
-      {panel === "auth" && (mode === "reset" || !session) && <div className="modal" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
+      {panel === "auth" && (mode === "reset" || !session) && createPortal(<div className="modal" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
         <form className="card" onSubmit={submit} noValidate>
           <button type="button" className="ghost close" aria-label="Close" onClick={close}>✕</button>
           <h2>{{ login: "Log in", signup: "Create your account", forgot: "Reset your password", reset: "Set a new password" }[mode]}</h2>
@@ -245,7 +246,7 @@ export default function AuthBar() {
           </div>
           {signup && <p className="hint">By signing up you agree to our <Link className="link" href="/terms" onClick={close}>Terms</Link> and <Link className="link" href="/privacy" onClick={close}>Privacy Policy</Link>.</p>}
         </form>
-      </div>}
+      </div>, document.body)}
     </div>
   );
 }
