@@ -3,7 +3,10 @@ import Link from "next/link";
 import Nav from "./nav";
 import Shell from "./shell";
 
-export const metadata = { title: "Negentropy | Order from chaos", description: "Turn your resume into the best CV for the job you want." };
+export const metadata = {
+  title: { default: "Negentropy: your resume, made for the job", template: "Negentropy | %s" },
+  description: "Negentropy rewrites your resume for the exact job you want. See what recruiters would reject, fix the gaps in your own words, and download a clean PDF.",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

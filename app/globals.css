@@ -89,8 +89,12 @@ input[type=file]::file-selector-button { font: inherit; font-weight: 700; font-s
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* Home: the headline and the form share the first screen */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 56px; align-items: start; padding-top: 24px; }
-.hero h1 { font-size: clamp(38px, 5.2vw, 62px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 28px 56px; align-items: start; padding-top: 16px; }
+.hero h1 { grid-column: 1 / -1; }
+.hero-copy .lede { margin-top: 0; }
+.sm-only { display: none; }
+@media (max-width: 560px) { .sm-only { display: inline; } }
+.hero h1 { font-size: clamp(28px, 7.4vw, 66px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; text-wrap: balance; }
 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .08em; }
 .points { list-style: none; padding: 0; margin: 34px 0 0; max-width: 33em; display: grid; gap: 16px; }
 .points li { margin: 0; display: flex; gap: 14px; align-items: flex-start; color: var(--ink2); }
@@ -99,9 +103,10 @@ input[type=file]::file-selector-button { font: inherit; font-weight: 700; font-s
 .points li:nth-child(3) > svg { background: linear-gradient(135deg, #0c8a5f, #1fc79a); box-shadow: 0 8px 18px -8px rgba(12, 138, 95, .6); }
 .freeline { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 14px; font-weight: 600; color: var(--ok); justify-content: center; }
 .points b { color: var(--ink); }
-.formcard { padding: 24px; position: sticky; top: 84px; }
+.formcard { padding: 24px; position: sticky; top: 84px; grid-column: 2; grid-row: 2; }
+.hero-copy { grid-column: 1; grid-row: 2; }
 .formcard > .seg + div, .formcard > .seg + p { margin-top: 4px; }
-@media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 32px; } .formcard { position: static; } .points { margin-top: 24px; } }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 24px; } .formcard, .hero-copy { grid-column: 1; grid-row: auto; } .formcard { position: static; } .points { display: none; } .lede { font-size: 17px; } }
 
 /* Progress */
 .flowbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }

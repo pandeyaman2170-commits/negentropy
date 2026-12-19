@@ -194,9 +194,9 @@ export default function Builder() {
       </div>}
 
       <section className="hero" hidden={!showForm}>
+        <h1>Your resume isn&apos;t bad.<br /><span className="grad">It just isn&apos;t<br className="sm-only" /> for this job.</span></h1>
         <div className="hero-copy">
-          <h1>Order from chaos.<br /><span className="grad">Offers from order.</span></h1>
-          <p className="lede">Upload your resume, paste the job, and get a CV built for that exact role.</p>
+          <p className="lede">Negentropy rewrites your resume for the exact job you paste in. You see what recruiters would reject, fix the gaps in your own words, and download a clean PDF.</p>
           <ul className="points">
             <li><Icon d="M4 19V9m6 10V5m6 14v-7m4 7H2" /><span><b>A score with reasons.</b> See what a recruiter would reject, and why.</span></li>
             <li><Icon d="M5 12.5l4.5 4.5L19 7.5" /><span><b>Fix gaps one at a time.</b> Accept a suggested line, or say it in your own words.</span></li>

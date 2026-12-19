@@ -1,5 +1,5 @@
 import Link from "next/link";
-export const metadata = { title: "Refund Policy | Negentropy" };
+export const metadata = { title: "Refund Policy" };
 const email = "ap1444752@gmail.com";
 
 export default function Refund() {

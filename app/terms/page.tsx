@@ -1,5 +1,5 @@
 import Link from "next/link";
-export const metadata = { title: "Terms of Service | Negentropy" };
+export const metadata = { title: "Terms of Service" };
 
 const email = "ap1444752@gmail.com";
 
