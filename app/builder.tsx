@@ -10,6 +10,7 @@ import { auth } from "@/lib/auth-bus";
 import { cachedStatus, rememberStatus } from "@/lib/billing-client";
 
 type Analysis = { score: number; role: string; level: string; verdict: string; parameters: { name: string; score: number; reason: string }[]; problems: string[]; gaps: Gap[] };
+const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const tone = (n: number) => (n >= 75 ? "ok" : n >= 50 ? "warn" : "bad");
 
 export default function Builder() {
@@ -194,12 +195,12 @@ export default function Builder() {
 
       <section className="hero" hidden={!showForm}>
         <div className="hero-copy">
-          <h1>Order from chaos.<br />Offers from order.</h1>
+          <h1>Order from chaos.<br /><span className="grad">Offers from order.</span></h1>
           <p className="lede">Upload your resume, paste the job, and get a CV built for that exact role.</p>
           <ul className="points">
-            <li><b>A score with reasons.</b> See what a recruiter would reject, and why.</li>
-            <li><b>Fix gaps one at a time.</b> Accept a suggested line, or say it in your own words.</li>
-            <li><b>A PDF set in LaTeX type.</b> Clean for applicant tracking systems, one page if you want it.</li>
+            <li><Icon d="M4 19V9m6 10V5m6 14v-7m4 7H2" /><span><b>A score with reasons.</b> See what a recruiter would reject, and why.</span></li>
+            <li><Icon d="M5 12.5l4.5 4.5L19 7.5" /><span><b>Fix gaps one at a time.</b> Accept a suggested line, or say it in your own words.</span></li>
+            <li><Icon d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" /><span><b>A PDF set in LaTeX type.</b> Clean for applicant tracking systems, one page if you want it.</span></li>
           </ul>
         </div>
 
@@ -222,6 +223,7 @@ export default function Builder() {
             <input type="password" value={code} disabled={!!busy} onChange={e => setCode(e.target.value)} />
           </>}
           <button className="wide" disabled={!!busy} onClick={() => call("analyze")}>{busy && !a ? "Reading your resume..." : mode === "scratch" ? "Continue" : "Analyze my resume"}</button>
+          <p className="freeline"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Your first resume is free</p>
         </div>
       </section>
 

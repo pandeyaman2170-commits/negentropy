@@ -38,7 +38,7 @@ export default function Nav() {
   return (
     <header className="topnav noprint">
       <div className="topnav-in">
-        <Link className="logo" href="/">Negentropy</Link>
+        <Link className="logo" href="/" aria-label="Negentropy home">Negentropy<i>.</i></Link>
         <nav aria-label="Main">
           <Link className={path === "/" ? "on" : ""} href="/">Build</Link>
           <Link className={path === "/pricing" ? "on" : ""} href="/pricing">Pricing</Link>
