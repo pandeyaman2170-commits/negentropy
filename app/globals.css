@@ -202,6 +202,22 @@ input[type=file]::file-selector-button { font: inherit; font-weight: 700; font-s
 .modal .card { position: relative; width: 100%; max-width: 420px; box-shadow: 0 20px 60px rgba(18, 20, 26, .3); animation: rise .14s ease-out; }
 .modal h2 { font-family: var(--serif); font-size: 28px; }
 .modal .row { margin-top: 20px; }
+.modal label { margin-top: 14px; }
+.fielderr { color: var(--bad); font-size: 13px; margin: 5px 0 0; min-height: 0; }
+.fielderr:empty { display: none; }
+.hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+input[aria-invalid="true"] { border-color: var(--bad); }
+input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--bad-soft); }
+.pw { position: relative; }
+.pw input { padding-right: 72px; }
+.pw .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 30px; padding: 4px 12px; font-size: 13px; background: none; color: var(--accent); box-shadow: none; }
+.pw .eye:hover:not(:disabled) { background: var(--accent-soft); filter: none; box-shadow: none; }
+.pw .eye:active:not(:disabled) { transform: translateY(-50%); }
+.linkbtn { background: none; border: 0; box-shadow: none; color: var(--accent); padding: 0; min-height: 0; font-size: 13px; font-weight: 600; display: inline; }
+.linkbtn:hover:not(:disabled) { background: none; filter: none; box-shadow: none; text-decoration: underline; }
+.str.weak { color: var(--bad); } .str.okay { color: #b26a00; } .str.strong { color: var(--ok); }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--grad); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; flex: none; }
+.who { font-weight: 600; font-size: 14px; margin: 0 6px 0 -2px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modal button.close { position: absolute; top: 12px; right: 12px; padding: 4px 10px; min-height: 30px; }
 .modal .notice { margin: 16px 0 0; }
 .modal button.google { width: 100%; margin-top: 20px; background: var(--surface); color: var(--ink); border-color: var(--rule); }
@@ -228,6 +244,8 @@ body > main, body > div:not([hidden]) { width: 100%; }
   .authbar { order: 2; min-width: 0; }
   .topnav nav { order: 3; width: 100%; margin: 4px -10px 0; padding-bottom: 6px; }
   .authbar button { padding: 7px 12px; min-height: 34px; font-size: 13px; }
+  .who { display: none; }
+  .avatar { width: 30px; height: 30px; font-size: 13px; }
   .score { font-size: 60px; }
   .price { font-size: 52px; }
   .steps { gap: 12px; } .steps li { font-size: 13px; }
